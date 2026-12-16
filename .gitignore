@@ -42,3 +42,11 @@ public/stamps/thumbs/*
 # Generated application settings
 public/*-config.json
 stamp-list.json
+
+# 開発中のデータ（npm start で exe の横の代わりに使う）
+dev-data/
+
+# ==============================
+# 島ゲーム（本体からは外した）の購入素材（再配布不可）。古い作業場所に残っていてもリポジトリに入れない
+# ==============================
+island-dev/local-assets/

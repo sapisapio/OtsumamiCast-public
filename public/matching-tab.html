@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="css/listener-poll.css">
+<link rel="stylesheet" href="css/participation.css">
+<link rel="stylesheet" href="css/display-card.css">
+<section class="section participation-section" data-tab-feature-body aria-label="募集">
+
+  <form id="matchingForm" class="participation-form">
+    <label>募集名 <input name="title" type="text" required maxlength="80" placeholder="例：次の対戦メンバー"></label>
+    <label>定員 <input name="limit" type="number" value="3" min="1" max="30" required> 人</label>
+    <button class="btn btn-primary" type="submit">募集を開始</button>
+  </form>
+  <div id="matchingCurrent" hidden>
+    <div id="matchingPreview" class="listener-poll" hidden></div>
+    <ol id="matchingNames" aria-label="参加者"></ol>
+    <div class="participation-row">
+      <label><input type="checkbox" id="matchingOnStream"> 表示部に出す</label>
+      <button class="btn" type="button" id="matchingClose">締め切る</button>
+      <button class="btn" type="button" id="matchingClear">下ろす</button>
+    </div>
+  </div>
+  <p class="small-text" id="matchingStatus" role="status"></p>
+  <section id="matchingOverlayPlace" class="overlay-place" hidden>
+    <h3 class="participation-settings-title">配信の画面の置き方</h3>
+    <div data-og-list></div>
+    <p data-og-status class="small-text" role="status"></p>
+  </section>
+</section>

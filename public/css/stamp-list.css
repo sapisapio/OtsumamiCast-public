@@ -1,0 +1,309 @@
+/* スタンプ一覧（タブ・ページ送り・整理の帯・設定の帯）
+   見た目の決まりは docs/mock/stamp-list/index.html と同じ。
+   ・面と線は灰色の濃淡、字は墨色（真っ黒は使わない）
+   ・色は役割のあるものだけ：青＝選んでいる・決定・ドロップ先／橙＝整理中／赤＝削除
+   ・角丸：窓 10px ／ ボタン・タブ・入力 6px ／ サムネ 8px。線は1px */
+.stamp-ui {
+  --su-page: #ffffff;
+  --su-face: #f5f5f4;
+  --su-hover: #ececea;
+  --su-line: #e3e3e0;
+  --su-line-strong: #c9c9c5;
+  --su-ink: #26282c;
+  --su-muted: #7b7e83;
+  --su-off: #b4b6b9;
+  --su-danger: #b3261e;
+  --su-danger-soft: #fbefee;
+  --su-accent: #2f6bd6;
+  --su-accent-soft: #edf3fd;
+  --su-accent-line: #b9cdf0;
+  --su-accent-ink: #1f4f9f;
+  --su-mode-soft: #fff7ec;
+  --su-mode-line: #f0d3aa;
+  --su-mode-dash: #e3b878;
+  --su-mode-ink: #8a4f0c;
+  --su-fs-note: 12px;
+  --su-fs-ui: 13px;
+  --su-r-window: 10px;
+  --su-r-button: 6px;
+  --su-r-thumb: 8px;
+  color: var(--su-ink);
+}
+body.dark-mode .stamp-ui, body.theme-glitch .stamp-ui {
+  --su-page: #23262b;
+  --su-face: #2c3036;
+  --su-hover: #353a41;
+  --su-line: #3a3f46;
+  --su-line-strong: #4b525b;
+  --su-ink: #e6e8eb;
+  --su-muted: #9aa1aa;
+  --su-off: #626870;
+  --su-danger: #f08a82;
+  --su-danger-soft: #3a2626;
+  --su-accent: #5b8fe6;
+  --su-accent-soft: #233652;
+  --su-accent-line: #3d5f96;
+  --su-accent-ink: #a9c6f5;
+  --su-mode-soft: #33291c;
+  --su-mode-line: #6b4f27;
+  --su-mode-dash: #a77a3a;
+  --su-mode-ink: #f1c48a;
+}
+.stamp-ui [hidden] { display: none !important; }
+.stamp-ui .su-title { font-size: var(--su-fs-note); color: var(--su-muted); font-weight: 600; letter-spacing: .04em; margin: 4px 0 6px; }
+.stamp-ui .su-cap { font-size: var(--su-fs-note); color: var(--su-muted); }
+.stamp-ui .su-hint { color: var(--su-muted); font-size: var(--su-fs-note); line-height: 1.8; }
+.stamp-ui .su-note { color: var(--su-muted); font-size: var(--su-fs-note); margin: 4px 0; }
+.stamp-ui .su-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--su-fs-ui); }
+.stamp-ui .su-recent { margin-bottom: 10px; }
+.stamp-ui .su-recent .stamp-list { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.stamp-ui .su-recent .stamp-thumb { flex: 0 0 auto; }
+
+/* ---------- 追加と見え方の枠（最近使ったスタンプと一覧の間） ---------- */
+.stamp-ui .su-frame { border: 1px solid var(--su-line); border-radius: var(--su-r-window); background: var(--su-page); padding: 10px 14px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.stamp-ui .su-frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: var(--su-fs-ui); }
+.stamp-ui .su-upload:not([hidden]) + .su-stamp-quickbar { padding-top: 7px; border-top: 1px solid var(--su-line); }
+.stamp-ui .su-frame-note { margin: 3px 0 0 120px; }
+.stamp-ui .su-frame .su-label { width: 110px; flex: 0 0 auto; }
+.stamp-ui .su-inline { display: inline-flex; align-items: center; margin-left: 6px; }
+.stamp-ui #stampAddPassword { width: 120px; }
+
+/* ---------- ボタン ---------- */
+.stamp-ui .su-b { font: inherit; font-size: var(--su-fs-ui); color: var(--su-ink); background: var(--su-page); border: 1px solid var(--su-line); border-radius: var(--su-r-button); padding: 6px 12px; margin: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .12s, border-color .12s; }
+.stamp-ui .su-b:hover:not(:disabled) { background: var(--su-face); border-color: var(--su-line-strong); }
+.stamp-ui .su-b:focus-visible, .stamp-ui .su-tab:focus-visible, .stamp-ui .su-set-nav button:focus-visible { outline: 2px solid var(--su-accent); outline-offset: 2px; }
+.stamp-ui .su-b:disabled { color: var(--su-off); cursor: default; }
+.stamp-ui .su-b.su-main { background: var(--su-accent); border-color: var(--su-accent); color: #fff; }
+.stamp-ui .su-b.su-main:hover:not(:disabled) { background: var(--su-accent-ink); border-color: var(--su-accent-ink); }
+.stamp-ui .su-b[aria-pressed="true"] { background: var(--su-accent-soft); border-color: var(--su-accent-line); color: var(--su-accent-ink); }
+.stamp-ui .su-b.su-mode[aria-pressed="true"] { background: var(--su-mode-soft); border-color: var(--su-mode-line); color: var(--su-mode-ink); }
+.stamp-ui .su-b.su-danger { color: var(--su-danger); }
+.stamp-ui .su-b.su-danger:hover:not(:disabled) { background: var(--su-danger-soft); }
+.stamp-ui .su-b.su-danger:disabled { opacity: .55; }
+.stamp-ui .su-b.su-small { padding: 4px 10px; font-size: var(--su-fs-note); }
+.stamp-ui .su-b.su-text { border-color: transparent; background: transparent; color: var(--su-muted); }
+.stamp-ui .su-b.su-text:hover:not(:disabled) { color: var(--su-ink); background: var(--su-face); border-color: transparent; }
+.stamp-ui .su-b.su-text.su-danger, .stamp-ui .su-b.su-text.su-danger:hover:not(:disabled) { color: var(--su-danger); }
+.stamp-ui .su-b.su-text.su-danger:hover:not(:disabled) { background: var(--su-danger-soft); }
+.stamp-ui .su-dirty { color: var(--su-accent); font-size: 9px; margin-left: 2px; }
+
+/* ---------- タブ（カテゴリ） ---------- */
+.stamp-ui .su-bar { position: sticky; top: 0; z-index: 5; background: var(--su-page); padding-top: 6px; margin-bottom: 12px; }
+body.dark-mode .stamp-ui .su-bar, body.theme-glitch .stamp-ui .su-bar { background: transparent; backdrop-filter: blur(6px); }
+.stamp-ui .su-tabbar { display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid var(--su-line-strong); }
+.stamp-ui .su-tabs { display: flex; position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 4px 3px; flex: 1 1 auto; min-width: 0; margin-bottom: -1px; }
+.stamp-ui .su-bar-tools { display: flex; gap: 6px; flex: 0 0 auto; padding-bottom: 6px; }
+.stamp-ui .su-tab { font: inherit; font-size: var(--su-fs-ui); color: var(--su-muted); background: var(--su-face); border: 1px solid var(--su-line); border-bottom-color: var(--su-line-strong); border-radius: 7px 7px 0 0; padding: 7px 13px 6px; margin: 0; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; transition: background .12s, color .12s; }
+.stamp-ui .su-tab:hover { background: var(--su-hover); color: var(--su-ink); }
+.stamp-ui .su-tab[aria-selected="true"] { background: var(--su-page); color: var(--su-ink); font-weight: 600; border-color: var(--su-line-strong); border-bottom-color: var(--su-page); box-shadow: inset 0 2px 0 var(--su-accent); }
+.stamp-ui .su-badge { font-size: 11px; color: var(--su-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.stamp-ui .su-tab[aria-selected="true"] .su-badge { color: var(--su-accent-ink); }
+.stamp-ui.is-sorting .su-tab:not(.su-master):not([aria-selected="true"]):not(.su-add) { border-style: dashed; border-color: var(--su-mode-dash); border-bottom: 1px solid var(--su-line-strong); }
+.stamp-ui .su-tab.drop-over { background: var(--su-accent-soft) !important; border: 1px solid var(--su-accent) !important; color: var(--su-accent-ink) !important; box-shadow: inset 0 2px 0 var(--su-accent); }
+.stamp-ui .su-tabs .su-tab { flex: 0 0 auto; max-width: 170px; }
+.stamp-ui .su-tab .su-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stamp-ui .su-tab .su-badge { flex: 0 0 auto; }
+.stamp-ui .su-stamp-browser {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: clamp(300px, 44vh, 420px);
+  box-sizing: border-box;
+  padding-bottom: 12px;
+}
+/* リスナーは左にタグ、右に操作とスタンプ一覧を収める。 */
+body[data-stamp-workspace]:has(#stampsTab.active) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+body[data-stamp-workspace]:has(#stampsTab.active) > #tabArea,
+body[data-stamp-workspace]:has(#stampsTab.active) > #tabArea > .content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+body[data-stamp-workspace]:has(#stampsTab.active) #tab-stamps { flex: 1 1 0; min-height: 0; }
+body[data-stamp-workspace] #stampTools { position: relative; height: 100%; }
+body[data-stamp-workspace] #stampUi {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+body[data-stamp-workspace] #stampUi > .su-tags-panel { width: min(220px, 33vw); }
+body[data-stamp-workspace] #stampUi > .su-tags-panel:not([hidden]) + .su-stamp-main { padding-left: 12px; }
+body[data-stamp-workspace] .su-stamp-main {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+body[data-stamp-workspace] .su-stamp-main > * { flex: 0 0 auto; }
+body[data-stamp-workspace] .su-stamp-controls { max-height: 42%; overflow-y: auto; overscroll-behavior-y: contain; }
+body[data-stamp-workspace] #stampQuickFrame { border: 0; background: transparent; padding: 0; margin: 0; gap: 4px; }
+body[data-stamp-workspace] #stampQuickFrame .su-label { width: auto; }
+body[data-stamp-workspace] #stampQuickFrame .su-frame-note { margin-left: 0; }
+body[data-stamp-workspace] .su-stamp-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 3px;
+  white-space: nowrap;
+}
+body[data-stamp-workspace] .su-stamp-quickbar + .su-upload { padding: 4px 3px; }
+body[data-stamp-workspace] .su-preview-tools, body[data-stamp-workspace] .su-preview-tools .su-seg { flex-wrap: nowrap; flex-shrink: 0; }
+body[data-stamp-workspace] .su-stamp-controls .su-recent { margin: 6px 0 0; }
+body[data-stamp-workspace] .su-stamp-controls .su-recent > .su-title { display: none; }
+body[data-stamp-workspace] .su-stamp-quickbar [aria-expanded="true"] { background: var(--su-accent-soft); color: var(--su-accent-ink); }
+body[data-stamp-workspace] .su-stamp-main > .su-bar { margin-bottom: 4px; padding-top: 2px; }
+body[data-stamp-workspace] .su-stamp-main > .su-sort { max-height: 25%; overflow-y: auto; overscroll-behavior-y: contain; }
+body[data-stamp-workspace] .su-stamp-main > .su-stamp-browser { display: flex; flex: 1 1 0; min-height: 0; padding-bottom: 0; }
+.stamp-ui .su-tags-panel { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; width: 220px; box-sizing: border-box; padding: 0 8px 0 0; border-right: 1px solid var(--su-line); }
+.stamp-ui .su-tags-heading, .stamp-ui .su-tag-result-heading { display: flex; align-items: center; min-height: 28px; gap: 8px; margin-bottom: 6px; }
+.stamp-ui .su-tags-heading { justify-content: space-between; }
+.stamp-ui #stampTagsSearch { width: 100%; min-width: 0; margin: 0 0 6px; padding: 4px 8px; border: 1px solid var(--su-line-strong); border-radius: var(--su-r-button); background: var(--su-page); color: var(--su-ink); font: inherit; }
+.stamp-ui #stampTagsSearch:focus-visible { outline: 2px solid var(--su-accent); outline-offset: -1px; }
+.stamp-ui .su-tags-heading h3, .stamp-ui .su-tag-result-heading h3 { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.stamp-ui .su-tags-list { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 2px; }
+.stamp-ui .su-tags-list { min-height: 0; max-height: min(340px, 42vh); overflow-y: auto; scrollbar-width: thin; }
+body[data-stamp-workspace] .stamp-ui .su-tags-list { max-height: none; overscroll-behavior-y: contain; }
+.stamp-ui .su-tag-choice { width: 100%; min-width: 0; text-align: left; justify-content: space-between; color: var(--su-ink); border: 1px solid var(--su-line); background: var(--su-page); border-radius: var(--su-r-button); padding: 5px 8px; }
+.stamp-ui .su-tag-choice[aria-pressed="true"] { background: var(--su-accent-soft); color: var(--su-accent-ink); border-color: var(--su-accent-line); }
+.stamp-ui .su-stamp-results { grid-column: 2; min-width: 0; }
+body[data-stamp-workspace] .stamp-ui .su-stamp-results { display: grid; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; }
+body[data-stamp-workspace] .stamp-ui .su-tag-result-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body[data-stamp-workspace] .stamp-ui .su-stamp-scroll { overflow-y: auto; overscroll-behavior-y: contain; padding: 2px; }
+body[data-stamp-workspace] .stamp-ui .su-stamp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  border-top: 1px solid var(--su-line);
+  padding: 4px 0 2px;
+}
+body[data-stamp-workspace] .stamp-ui .su-stamp-pagination > * { margin-top: 0; }
+.stamp-ui .su-tags-panel:not([hidden]) + .su-stamp-results { padding-left: 12px; }
+.stamp-ui .su-tag-result-heading .su-badge { flex: none; }
+.stamp-ui .su-tab.su-add { color: var(--su-accent-ink); background: var(--su-page); border-style: dashed; border-color: var(--su-accent-line); border-bottom: 1px solid var(--su-line-strong); }
+.stamp-ui .su-tab.su-add:hover { background: var(--su-accent-soft); }
+.stamp-ui .su-tab.su-add:disabled { color: var(--su-off); border-color: var(--su-line); cursor: default; background: var(--su-page); }
+.stamp-ui .su-tab-input { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--su-accent); border-bottom-color: var(--su-line-strong); border-radius: 7px 7px 0 0; background: var(--su-page); padding: 3px 6px 3px 8px; }
+.stamp-ui .su-tab-input input { border: 0; padding: 3px 2px; width: 8.5em; font-size: var(--su-fs-ui); background: transparent; color: var(--su-ink); box-shadow: none; }
+
+/* ---------- サムネ ---------- */
+.stamp-ui .stamp-list.su-windowed-list { display: block; position: relative; }
+.stamp-ui .su-windowed-stamps { display: flex; flex-wrap: wrap; gap: 6px; position: absolute; inset-inline: 0; }
+.stamp-ui .stamp-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0; }
+.stamp-ui .stamp-thumb { position: relative; width: var(--stamp-preview-size); height: var(--stamp-preview-size); border: 0; border-radius: var(--su-r-thumb); background: var(--su-face); box-shadow: none; overflow: hidden; padding: 4px; box-sizing: border-box; transition: background .12s; }
+.stamp-ui .stamp-thumb:hover { background: var(--su-hover); transform: none; box-shadow: none; }
+.stamp-ui .stamp-thumb img { pointer-events: none; }
+.stamp-ui .stamp-thumb.is-video::after { background: rgba(38, 40, 44, .72); font-size: 9px; padding: 1px 4px; right: 3px; bottom: 3px; }
+.stamp-ui .su-check { display: none; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--su-line-strong); background: rgba(255, 255, 255, .9); pointer-events: none; }
+.stamp-ui.is-sorting .su-list .su-check { display: block; }
+.stamp-ui .stamp-thumb.selected { box-shadow: inset 0 0 0 2px var(--su-accent); background: var(--su-accent-soft); }
+.stamp-ui .stamp-thumb.selected .su-check { background: var(--su-accent); border-color: var(--su-accent); }
+.stamp-ui .stamp-thumb.selected .su-check::after { content: ''; position: absolute; left: 4.5px; top: 1.5px; width: 3.5px; height: 7px; border: solid #fff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.stamp-ui .stamp-thumb.dragging { opacity: .3; }
+.stamp-ui .stamp-thumb.insert-before::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--su-accent); }
+.stamp-ui .su-empty { color: var(--su-muted); text-align: center; padding: 40px 0; font-size: var(--su-fs-ui); width: 100%; }
+
+/* ---------- ページ送り ---------- */
+.stamp-ui .su-pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; margin-top: 14px; }
+.stamp-ui .su-pager .su-b { border-color: transparent; background: transparent; min-width: 30px; justify-content: center; padding: 5px 8px; font-variant-numeric: tabular-nums; }
+.stamp-ui .su-pager .su-b:hover:not(:disabled) { background: var(--su-face); border-color: transparent; }
+.stamp-ui .su-pager .su-b[aria-pressed="true"] { background: var(--su-accent); border-color: var(--su-accent); color: #fff; }
+.stamp-ui .su-pager .su-b.drop-over { background: var(--su-accent-soft); border-color: var(--su-accent); color: var(--su-accent-ink); }
+.stamp-ui .su-pager .su-gap { color: var(--su-muted); padding: 0 4px; }
+.stamp-ui .su-pager-info { text-align: center; color: var(--su-muted); font-size: var(--su-fs-note); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* ---------- 開く帯（整理・設定） ---------- */
+.stamp-ui .su-panel { border: 1px solid var(--su-line); border-radius: var(--su-r-window); background: var(--su-page); padding: 14px 16px; margin: 0 0 14px; }
+.stamp-ui .su-panel.su-sort { background: var(--su-mode-soft); border-color: var(--su-mode-line); }
+.stamp-ui .su-group { padding: 12px 0; border-top: 1px solid var(--su-line); }
+.stamp-ui .su-sort .su-group { border-top-color: var(--su-mode-line); }
+.stamp-ui .su-group:first-child { border-top: 0; padding-top: 0; }
+.stamp-ui .su-group:last-child { padding-bottom: 0; }
+.stamp-ui .su-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.stamp-ui .su-selcount { font-weight: 600; min-width: 7em; }
+.stamp-ui .su-label { width: 110px; }
+.stamp-ui .su-drop { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px dashed var(--su-line-strong); border-radius: var(--su-r-button); font-size: var(--su-fs-note); color: var(--su-muted); user-select: none; }
+.stamp-ui .su-drop.dragover { border-style: solid; border-color: var(--su-accent); background: var(--su-accent-soft); color: var(--su-accent-ink); }
+.stamp-ui .su-panel h3 { font-size: var(--su-fs-note); margin: 0 0 10px; color: var(--su-muted); font-weight: 600; letter-spacing: .04em; }
+.stamp-ui .su-panel h3.su-sub { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--su-line); }
+.stamp-ui input[type=text], .stamp-ui input[type=password], .stamp-ui select { font: inherit; font-size: var(--su-fs-ui); color: var(--su-ink); background: var(--su-page); border: 1px solid var(--su-line-strong); border-radius: var(--su-r-button); padding: 5px 9px; margin: 0; width: auto; }
+.stamp-ui #stampUrlInput { width: 260px; max-width: 100%; }
+.stamp-ui .su-field > input { justify-self: start; width: 220px; max-width: 100%; }
+.stamp-ui input[type=text]:focus, .stamp-ui input[type=password]:focus, .stamp-ui select:focus { outline: none; border-color: var(--su-accent); box-shadow: 0 0 0 3px var(--su-accent-soft); }
+.stamp-ui input[type=checkbox], .stamp-ui input[type=radio], .stamp-ui input[type=range] { accent-color: var(--su-accent); margin: 0; }
+
+/* 切り替え（ラジオを並べて1つの部品に見せる。中身は今までのラジオのまま） */
+.stamp-ui .su-seg { display: inline-flex; justify-self: start; width: max-content; max-width: 100%; flex-wrap: wrap; background: var(--su-face); border-radius: var(--su-r-button); padding: 2px; gap: 2px; }
+.stamp-ui .su-seg label { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
+.stamp-ui .su-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.stamp-ui .su-seg span { font-size: var(--su-fs-ui); color: var(--su-muted); border-radius: 4px; padding: 4px 12px; }
+.stamp-ui .su-seg label:hover span { color: var(--su-ink); }
+.stamp-ui .su-seg input:checked + span { background: var(--su-page); color: var(--su-accent-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(38, 40, 44, .12); }
+.stamp-ui .su-seg input:focus-visible + span { outline: 2px solid var(--su-accent); outline-offset: 1px; }
+
+/* 設定：左に目次、右に中身 */
+.stamp-ui .su-set-layout { display: grid; grid-template-columns: 150px 1fr; gap: 20px; }
+.stamp-ui .su-set-nav { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--su-line); padding-right: 12px; }
+.stamp-ui .su-set-nav button { font: inherit; font-size: var(--su-fs-ui); text-align: left; color: var(--su-muted); background: transparent; border: 0; border-radius: var(--su-r-button); padding: 7px 10px; margin: 0; cursor: pointer; }
+.stamp-ui .su-set-nav button:hover { background: var(--su-face); color: var(--su-ink); }
+.stamp-ui .su-set-nav button[aria-current="true"] { background: var(--su-accent-soft); color: var(--su-accent-ink); font-weight: 600; }
+.stamp-ui .su-set-body { min-width: 0; }
+.stamp-ui .su-field { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; margin-bottom: 10px; }
+.stamp-ui .su-field.su-top { align-items: start; }
+.stamp-ui .su-field-note { margin: -4px 0 12px 138px; }
+.stamp-ui .su-range { display: flex; align-items: center; gap: 10px; }
+.stamp-ui .su-range input[type=range] { width: 240px; max-width: 100%; }
+.stamp-ui .su-range output { font-size: var(--su-fs-ui); font-variant-numeric: tabular-nums; min-width: 5em; }
+.stamp-ui .su-sub-options { margin: 6px 0 0 22px; display: flex; flex-direction: column; gap: 4px; }
+.stamp-ui .su-set-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--su-line); }
+.stamp-ui .su-cat-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--su-line); font-size: var(--su-fs-ui); }
+.stamp-ui .su-cat-row:first-child { border-top: 0; }
+.stamp-ui .su-cat-row .su-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.stamp-ui .su-newcat { margin-top: 10px; }
+.stamp-ui .su-newcat input { width: 160px; }
+.stamp-ui .su-history { margin-top: 6px; max-height: 320px; overflow-y: auto; }
+.stamp-ui .su-history-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--su-line); font-size: var(--su-fs-note); }
+.stamp-ui .su-history-row:first-child { border-top: 0; }
+.stamp-ui .su-history-row .su-when { color: var(--su-muted); font-variant-numeric: tabular-nums; width: 5.5em; flex: 0 0 auto; }
+.stamp-ui .su-history-row .su-what { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.stamp-ui .su-history-row.is-undone .su-what { color: var(--su-off); text-decoration: line-through; }
+
+@media (max-width: 640px) {
+  .stamp-ui .su-set-layout { grid-template-columns: 1fr; }
+  .stamp-ui .su-set-nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--su-line); padding: 0 0 8px; }
+  .stamp-ui .su-field { grid-template-columns: 1fr; gap: 4px; }
+  .stamp-ui .su-field-note { margin-left: 0; }
+  .stamp-ui .su-label, .stamp-ui .su-frame .su-label { width: auto; }
+  .stamp-ui .su-frame-note { margin-left: 0; }
+  .stamp-ui .su-inline { margin-left: 0; }
+  .stamp-ui .su-tabbar { flex-wrap: wrap; gap: 4px; }
+  .stamp-ui .su-tabbar .su-tabs { flex-basis: 100%; }
+  .stamp-ui .su-bar-tools { flex-wrap: wrap; }
+
+}
+
+/* ---------- 元に戻すの知らせ（画面の下） ---------- */
+.su-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 10040; display: flex; align-items: center; gap: 12px; background: #26282c; color: #fff; border-radius: 6px; padding: 9px 12px 9px 16px; font-size: 13px; box-shadow: 0 6px 20px rgba(38, 40, 44, .18); max-width: calc(100vw - 32px); }
+.su-toast[hidden] { display: none; }
+.su-toast-btn { font: inherit; font-size: 12px; color: #a9c6f5; background: transparent; border: 1px solid rgba(169, 198, 245, .45); border-radius: 6px; padding: 3px 10px; margin: 0; cursor: pointer; }
+.su-toast-btn:hover { background: rgba(169, 198, 245, .12); }

@@ -1,0 +1,50 @@
+#tab-stamps [data-stamp-host-only][hidden], #stampUrlAddRow[hidden], #stampUrlHelpText[hidden] { display: none !important; }
+#hostStampMonitor[hidden] { display: none !important; }
+.stamp-monitor { --sm-bg: #f4f7fb; --sm-border: #d5ddea; --sm-ink: #22324b; --sm-muted: #64748b; color: var(--sm-ink); }
+.stamp-monitor [hidden] { display: none !important; }
+.sm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.sm-title { font-size: 18px; font-weight: 700; margin: 0; }
+.sm-state { font-size: 12px; color: #176847; background: #e3f4eb; padding: 4px 9px; border-radius: 20px; }
+.sm-state.sm-pinned { color: #8b5200; background: #fff0d0; }
+.sm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-left: auto; }
+.sm-button, .sm-select { font: inherit; color: var(--sm-ink); background: var(--sm-bg); border: 1px solid var(--sm-border); border-radius: 7px; padding: 7px 10px; cursor: pointer; }
+.sm-button:hover { border-color: #4285c5; }
+.sm-button:focus-visible, .sm-select:focus-visible { outline: 2px solid #2386d8; outline-offset: 2px; }
+.sm-button:disabled { opacity: .45; cursor: default; }
+.sm-button[aria-pressed="true"] { border-color: #2386d8; background: #e4f1ff; color: #12568d; }
+.sm-size { font-size: 12px; display: flex; align-items: center; gap: 3px; }
+.sm-size .sm-select { padding: 6px; }
+.sm-stage { height: 240px; min-height: 160px; display: flex; align-items: center; justify-content: center; background: var(--sm-bg); border: 1px solid var(--sm-border); border-radius: 12px; overflow: hidden; }
+.stamp-monitor[data-size="compact"] .sm-stage { height: 180px; }
+.stamp-monitor[data-size="large"] .sm-stage { height: 480px; }
+.sm-media { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.sm-empty { color: var(--sm-muted); text-align: center; padding: 30px; }
+.sm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 34px; margin: 7px 0 12px; }
+.sm-time { color: var(--sm-muted); font-size: 12px; margin-right: auto; }
+.sm-sound { font-size: 13px; cursor: pointer; }
+.sm-history-title { color: var(--sm-muted); font-size: 12px; margin-bottom: 7px; }
+.sm-history { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; min-height: 32px; }
+.sm-thumb { position: relative; flex: 0 0 76px; width: 76px; height: 76px; padding: 4px; overflow: hidden; }
+.sm-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.sm-thumb-kind { position: absolute; bottom: 2px; right: 3px; color: white; background: #24344bc9; border-radius: 3px; padding: 1px 4px; font-size: 10px; }
+.sm-stage { position: relative; }
+/* お絵かきスタンプの目印（左上）。 */
+.sm-drawing-tag { position: absolute; top: 4px; left: 4px; color: #7a3d00; background: #fff3dccc; border: 1px solid #f0c98a; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; pointer-events: none; }
+.sm-stage .sm-drawing-tag { top: 8px; left: 8px; font-size: 12px; padding: 2px 8px; }
+.sm-help { color: var(--sm-muted); font-size: 12px; margin-top: 6px; line-height: 1.6; }
+.stamp-tools.is-host { border: 1px solid #d5ddea; border-radius: 9px; margin: 16px 0; }
+.stamp-tools.is-host > summary { padding: 13px 16px; cursor: pointer; font-weight: 600; color: #536580; }
+.stamp-tools.is-host > .stamp-tools-content { padding: 0 14px 14px; }
+body.dark-mode .stamp-monitor, body.theme-glitch .stamp-monitor { --sm-bg: #222b38; --sm-border: #45526a; --sm-ink: #e0e8f5; --sm-muted: #a7b6cc; }
+body.dark-mode .sm-button[aria-pressed="true"] { color: #b6d9ff; background: #21476a; }
+body.stamp-monitor-window { margin: 0; padding: 14px; height: 100vh; box-sizing: border-box; overflow: hidden; }
+.stamp-monitor-window #stampMonitor { height: 100%; display: flex; flex-direction: column; }
+.stamp-monitor-window .sm-stage { flex: 1 1 auto; height: auto; min-height: 80px; }
+.stamp-monitor-window .sm-head { flex-shrink: 0; }
+.stamp-monitor-window .sm-history { flex-shrink: 0; }
+@media (max-width: 540px) {
+  .sm-actions { width: 100%; margin-left: 0; }
+  .sm-title { font-size: 16px; }
+  .sm-button { padding: 7px 9px; }
+  .sm-thumb { flex-basis: 64px; width: 64px; height: 64px; }
+}

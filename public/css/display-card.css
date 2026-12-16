@@ -1,0 +1,77 @@
+@font-face {
+  font-family: 'GenEiMGothic2-Black';
+  src: url('../fonts/GenEiMGothic2-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: swap;
+}
+
+.display-card {
+  box-sizing: border-box;
+  width: 280px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  padding: 0;
+  background: linear-gradient(#fff, #f1f3f6);
+  color: #293443;
+  box-shadow: 0 3px 9px #2b487824;
+  font: 900 12px/1.3 'GenEiMGothic2-Black', 'Yu Gothic UI', sans-serif;
+}
+.display-card[hidden] { display: none; }
+.display-card .display-card-title {
+  margin: 0;
+  padding: 2px 8px;
+  background: #626a75;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  line-height: 12px;
+}
+.display-card .display-card-text {
+  margin: 0;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.display-card .display-card-detail {
+  margin: 0;
+  padding: 0 8px 5px;
+  color: #505d6e;
+  font: inherit;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.display-card .poll-options { gap: 0; padding: 0 8px 4px; }
+.display-card .poll-option {
+  gap: 6px;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.display-card .poll-option + .poll-option { border-top: 1px solid #d8dde4; }
+.display-card .poll-bar, .display-card .poll-count:empty { display: none; }
+.display-card .poll-count { color: #505d6e; }
+
+.display-matching-line { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; }
+.display-card .display-matching-line .display-card-text { flex: 1; min-width: 0; padding: 0; }
+.display-card .display-matching-line .display-card-detail { flex: none; padding: 0; white-space: nowrap; font-size: 12px; }
+#matchingOverlay.matching-is-full .display-card-title { background: #3f5668; }
+@media (prefers-reduced-motion: no-preference) {
+  #matchingOverlay.matching-is-full { animation: matching-full-blink 1.2s ease-in-out infinite; }
+}
+@keyframes matching-full-blink {
+  50% { opacity: .5; }
+}
+
+.display-card.poll-compact :is(.display-card-text, .display-card-detail, .poll-option, .poll-count) {
+  font-family: sans-serif;
+}
+.display-card.poll-compact .display-card-text { font-size: 16px; font-weight: 700; }
+.display-card.poll-compact .poll-option { font-size: 14px; font-weight: 400; line-height: 1.35; }
+.display-card.poll-compact .poll-count { font-size: 13px; }
+.display-card .display-card-detail:empty { display: none; }

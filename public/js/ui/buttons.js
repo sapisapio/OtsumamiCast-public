@@ -1,4 +1,5 @@
 import { connectionUrl } from '../connection-target.js';
+import { initLanMonitorButton } from '../lan-monitor/host.js';
 // ===== その他ボタン機能 =====
 
 import { state, logStatus } from '../main.js';
@@ -10,9 +11,10 @@ import { URLS, MESSAGES } from '../constants.js';
  */
 export function initButtons() {
   initOpenBrowserButtons();
+  initLanMonitorButton();
   initUpnpButton();
+  initUpnpAutoOpen();
   initPortCheckButton();
-  initVideoWindowButton();
   initServerPortSettings();
   
   console.log('[Buttons] Initialized');
@@ -64,7 +66,9 @@ function initOpenBrowserButtons() {
   
   if (openBrowserBtnHost) {
     openBrowserBtnHost.addEventListener('click', async () => {
-      await openInBrowser(URLS.LOCAL_SERVER);
+      let port = location.port;
+      try { port = String((await window.electronAPI?.getServerPort?.())?.current || port); } catch { /* そのまま */ }
+      await openInBrowser(`http://localhost:${port}/`);
     });
   }
   
@@ -128,40 +132,43 @@ function initPortCheckButton() {
 }
 
 /**
- * 動画ウィンドウを開くボタン
+ * 「ホスト開始時に自動で開放」のチェック（アプリだけ）。
+ * 入っていればホスト開始でポートを開け、ホスト解除で閉じる（配信していない間は閉じておく）。
+ * ホスト解除で閉じるのは、ボタンで開けた分も同じ（自動で開けたポートはホスト中だけ開いている）
  */
-function initVideoWindowButton() {
-  const openVideoWindowBtn = document.getElementById('openVideoWindowBtn');
-  
-  if (!openVideoWindowBtn) return;
-  
-  openVideoWindowBtn.addEventListener('click', () => {
-    if (!window.electronAPI?.openVideoWindow) {
-      showMessage(MESSAGES.ELECTRON_ONLY, 'warning');
+async function initUpnpAutoOpen() {
+  const label = document.getElementById('upnpAutoOpenLabel');
+  const box = document.getElementById('upnpAutoOpen');
+  if (!label || !box || !window.electronAPI?.getUpnpAutoOpen) return;
+  label.style.display = 'inline-flex';
+  try {
+    box.checked = await window.electronAPI.getUpnpAutoOpen();
+  } catch (error) {
+    console.error('自動開放の設定を読めません:', error);
+  }
+  box.addEventListener('change', async () => {
+    try {
+      await window.electronAPI.saveUpnpAutoOpen(box.checked);
+    } catch (error) {
+      console.error('自動開放の設定を保存できません:', error);
       return;
     }
-    
-    // 現在再生中の動画情報を取得
-    let currentVideoData = null;
-    
-    if (state.player) {
-      try {
-        const videoData = state.player.getVideoData();
-        const currentTime = state.player.getCurrentTime();
-        const playerState = state.player.getPlayerState();
-        
-        if (videoData && videoData.video_id) {
-          currentVideoData = {
-            action: 'load',
-            videoId: videoData.video_id
-          };
-        }
-      } catch (e) {
-        console.error('動画情報取得エラー:', e);
-      }
+    // ホスト中に入れたときは、その場でも開放する（結果はいつものメッセージで知らせる）
+    if (box.checked && state.hosting) document.getElementById('autoOpenPortBtn')?.click();
+  });
+
+  // ホスト開始・解除に合わせて開け閉めする。ルーターに手動で開放設定をしている場合などは
+  // 失敗するが、そのたびに知らせるとうるさいので、状態の欄に書くだけにする
+  window.addEventListener('hostingStateChanged', async (event) => {
+    const hosting = event.detail?.hosting === true;
+    if (hosting && !box.checked) return;
+    try {
+      const response = await fetch(hosting ? URLS.UPNP_OPEN : URLS.UPNP_CLOSE, { method: 'POST' });
+      const data = await response.json();
+      logStatus(`UPnP: ${hosting ? '自動開放' : '閉鎖'}${data.success ? '' : 'できませんでした'}${data.message ? `（${data.message}）` : ''}`);
+    } catch (error) {
+      console.warn('UPnP の自動開け閉めに失敗:', error);
     }
-    
-    window.electronAPI.openVideoWindow(currentVideoData);
   });
 }
 
@@ -170,16 +177,19 @@ async function initServerPortSettings() {
   const section = document.getElementById('serverPortSettings');
   const input = document.getElementById('serverPort');
   const status = document.getElementById('serverPortStatus');
+  const summary = document.getElementById('serverPortSummary');
   try {
     const { current, saved } = await window.electronAPI.getServerPort();
     section.hidden = false;
     input.value = saved;
     status.textContent = '使用中: ' + current;
+    summary.textContent = `${current} 番で使用中` + (Number(saved) !== Number(current) ? `（次回 ${saved} 番）` : '');
     document.getElementById('saveServerPort').addEventListener('click', async () => {
       if (!input.reportValidity() || !input.value) return;
       try {
         await window.electronAPI.saveServerPort(input.value);
         status.textContent = '保存しました。アプリを再起動すると ' + input.value + ' 番で起動します。';
+        summary.textContent = `${current} 番で使用中` + (Number(input.value) !== Number(current) ? `（次回 ${input.value} 番）` : '');
       } catch (error) { status.textContent = error.message; }
     });
   } catch (error) { console.error(error); }

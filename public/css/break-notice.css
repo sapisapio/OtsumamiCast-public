@@ -1,0 +1,10 @@
+/* 休憩・お知らせ（配信の画面・リスナー画面・本体の見本で共通） */
+.break-notice[hidden] { display: none !important; }
+.break-notice { box-sizing: border-box; background: #1e293bee; color: #f8fafc; border: 2px solid #fbbf24; border-radius: 14px; padding: 10px 18px; text-align: center; font-family: sans-serif; pointer-events: none; }
+.notice-text { font-weight: bold; font-size: 20px; overflow-wrap: anywhere; }
+.notice-count { margin-top: 2px; font-size: 16px; color: #fde68a; font-variant-numeric: tabular-nums; }
+.notice-count[hidden] { display: none; }
+/* 配信の画面では上の真ん中に出す */
+#breakNoticeOverlay { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); max-width: 80vw; z-index: 50; }
+/* リスナー画面では、つながり具合の行のすぐ下に横いっぱいで出す */
+#breakNoticePanel { margin: 8px 12px 0; }

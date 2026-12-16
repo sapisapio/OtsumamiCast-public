@@ -1,0 +1,13 @@
+.vcast-face { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; transform-origin: center bottom; }
+.vcast-face > img, .vcast-face > canvas { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.vcast-face > [hidden] { display: none !important; }
+.vcast-expression-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.vcast-expression-card { border: 1px solid #8886; border-radius: 6px; padding: 6px; width: 130px; }
+.vcast-expression-card img { display: block; width: 100%; height: 80px; object-fit: contain; background: #8882; }
+.vcast-expression-card .small-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vcast-expression-card button { margin: 3px 2px 0 0; padding: 3px 7px; }
+.vcast-expression-message { color: #c45320; }
+
+#vcastExpressionSettings { margin-top: 16px; border-top: 1px solid var(--border-color, #8888); padding-top: 9px; }
+#vcastExpressionSettings > summary { cursor: pointer; font-weight: 700; padding-block: 4px; }
+#vcastExpressionSettings[open] > summary { margin-bottom: 8px; }

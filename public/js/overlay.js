@@ -10,6 +10,111 @@ let stampBaseSize = 220;
 let videoStampVolume = 0.5; // 0.0 ~ 1.0
 let videoStampMuted = false;
 let stampDuration = 3000; // ミリ秒(デフォルト3秒)
+// ★ 動画スタンプ連打防止
+let videoStampAntiSpam = false;
+let videoStampAntiSpamMode = 'ignore'; // 'ignore' | 'replace'
+const activeVideoEntries = new Set();
+// ★ P2-J: 動画スタンプを表示時間でなく動画長で最後まで再生する
+let videoStampPlayToEnd = false;
+// ★ P2-I: 画像スタンプの同時表示上限。多数のviewerが連打したときに
+// オーバーレイが画像で埋め尽くされるのを防ぐ（超過分は古いものから消す）。
+const MAX_CONCURRENT_IMAGE_STAMPS = 24;
+const activeImageStamps = [];
+// ★ 動画スタンプ音量均一化
+let videoStampNormalize = false;
+let videoStampNormalizeMode = 'realtime'; // 'realtime' | 'ffmpeg'
+const stampLoudnessMap = {}; // 'stamps/xxx.mp4' → LUFS
+const NORMALIZE_TARGET_RMS = 0.12;
+const NORMALIZE_TARGET_LUFS = -16;
+const NORMALIZE_MIN_GAIN = 0.15;
+const NORMALIZE_MAX_GAIN = 6;
+let normalizeAudioContext = null;
+
+function getNormalizeAudioContext() {
+  if (!normalizeAudioContext) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    normalizeAudioContext = new AudioCtor();
+  }
+  if (normalizeAudioContext.state === 'suspended') {
+    normalizeAudioContext.resume().catch(() => {});
+  }
+  return normalizeAudioContext;
+}
+
+function startLoudnessMeasurement(videoEntry, ctx, gainNode, analyser) {
+  const samples = [];
+  const buffer = new Float32Array(analyser.fftSize);
+  const startTime = Date.now();
+  const MEASURE_MS = 400;
+
+  const tick = () => {
+    if (videoEntry.audioStopped) return;
+    analyser.getFloatTimeDomainData(buffer);
+    let sum = 0;
+    for (let i = 0; i < buffer.length; i++) sum += buffer[i] * buffer[i];
+    const rms = Math.sqrt(sum / buffer.length);
+    if (rms > 0.001) samples.push(rms);
+    if (Date.now() - startTime < MEASURE_MS) {
+      setTimeout(tick, 50);
+      return;
+    }
+    if (videoEntry.audioStopped || !samples.length) return;
+    samples.sort((a, b) => a - b);
+    const median = samples[Math.floor(samples.length / 2)];
+    if (!(median > 0.001)) return;
+    let gain = NORMALIZE_TARGET_RMS / median;
+    gain = Math.min(NORMALIZE_MAX_GAIN, Math.max(NORMALIZE_MIN_GAIN, gain));
+    gain *= Math.max(0, videoStampVolume);
+    gainNode.gain.setTargetAtTime(gain, ctx.currentTime, 0.08);
+    console.log('[Overlay] 音量均一化適用:', Math.round(gain * 100) / 100, '倍 (RMS:', Math.round(median * 1000) / 1000, ')');
+  };
+
+  setTimeout(tick, 100);
+}
+
+function getLoudnessGain(src) {
+  const key = (src || '').replace(/^\//, '');
+  const lufs = stampLoudnessMap[key];
+  if (typeof lufs !== 'number' || !Number.isFinite(lufs)) return null;
+  let gain = Math.pow(10, (NORMALIZE_TARGET_LUFS - lufs) / 20);
+  gain = Math.min(NORMALIZE_MAX_GAIN, Math.max(NORMALIZE_MIN_GAIN, gain));
+  gain *= Math.max(0, videoStampVolume);
+  return gain;
+}
+
+function setupVideoNormalization(video, videoEntry, src) {
+  const ctx = getNormalizeAudioContext();
+  if (!ctx) return false;
+  try {
+    const source = ctx.createMediaElementSource(video);
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = 1;
+    source.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    videoEntry.audioNodes = { source, gainNode };
+
+    // ffmpeg計測モード: 計測値からゲインを決定（未計測時はリアルタイム計測へフォールバック）
+    if (videoStampNormalizeMode === 'ffmpeg') {
+      const ffmpegGain = getLoudnessGain(src);
+      if (ffmpegGain !== null) {
+        gainNode.gain.value = ffmpegGain;
+        console.log('[Overlay] 音量均一化適用(ffmpeg計測):', Math.round(ffmpegGain * 100) / 100, '倍');
+        return true;
+      }
+    }
+
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser); // 測定用タップ（ゲイン前）
+    videoEntry.audioNodes.analyser = analyser;
+    startLoudnessMeasurement(videoEntry, ctx, gainNode, analyser);
+    return true;
+  } catch (error) {
+    console.warn('[Overlay] 音量均一化の設定に失敗:', error);
+    return false;
+  }
+}
 // ★ 着信音設定
 let stampSoundConfig = {
   selectedSound: 'sound1',
@@ -22,18 +127,12 @@ let currentOhinerimakiAudio = null;
 const ohinerimakiListContainer = document.getElementById('ohinerimakiNotifications');
 const vcastAvatar = document.getElementById('vcastAvatar');
 const vcastAvatarImage = document.getElementById('vcastAvatarImage');
-const overlayTextTools = document.getElementById('overlayTextTools');
-const overlayTextToggle = document.getElementById('overlayTextToggle');
-const overlayTextSettingsToggle = document.getElementById('overlayTextSettingsToggle');
-const overlayTextPanel = document.getElementById('overlayTextPanel');
+const vcastFace = new VcastExpression.View(vcastAvatarImage, message => console.warn('[Vcast]', message));
+let vcastReadingActive=false, vcastMicActive=false, vcastReadingEvents=0;
+function updateVcastMouth(){vcastFace.setSpeaking(VcastMotion.mouthActive(vcastConfig,vcastMicActive,vcastReadingActive));}
 const overlayTextItem = document.getElementById('overlayTextItem');
 const overlayTextBox = document.getElementById('overlayTextBox');
-const overlayTextDragHandle = document.getElementById('overlayTextDragHandle');
 const overlayTextResizeHandle = document.getElementById('overlayTextResizeHandle');
-const overlayTextSize = document.getElementById('overlayTextSize');
-const overlayTextStrokeToggle = document.getElementById('overlayTextStrokeToggle');
-const overlayTextStrokeWidth = document.getElementById('overlayTextStrokeWidth');
-const overlayTextStrokeColor = document.getElementById('overlayTextStrokeColor');
 
 
 let vcastConfig = null;
@@ -57,11 +156,6 @@ function setOverlayTextVisibility(visible) {
   overlayTextItem.setAttribute('aria-hidden', visible ? 'false' : 'true');
 }
 
-function setOverlayTextEditing(enabled) {
-  if (!overlayTextBox) return;
-  overlayTextBox.setAttribute('contenteditable', enabled ? 'true' : 'false');
-}
-
 function fitOverlayTextToContent() {
   if (!overlayTextBox || overlayTextBox.dataset.resized === 'true') return;
   overlayTextBox.style.width = 'auto';
@@ -72,34 +166,17 @@ function fitOverlayTextToContent() {
   overlayTextBox.style.height = `${Math.max(nextHeight, 52)}px`;
 }
 
-function applyOverlayTextStyles() {
+function applyOverlayTextStyles(state) {
   if (!overlayTextBox) return;
-  if (overlayTextSize) {
-    overlayTextBox.style.fontSize = `${overlayTextSize.value}px`;
-  }
-  if (overlayTextStrokeToggle && overlayTextStrokeWidth && overlayTextStrokeColor) {
-    const strokeEnabled = overlayTextStrokeToggle.checked;
-    const width = strokeEnabled ? Number(overlayTextStrokeWidth.value) : 0;
-    const color = overlayTextStrokeColor.value;
-    if (width > 0) {
-      const offsets = [
-        [-width, 0],
-        [width, 0],
-        [0, -width],
-        [0, width],
-        [-width, -width],
-        [-width, width],
-        [width, -width],
-        [width, width]
-      ];
-      overlayTextBox.style.textShadow = offsets
-        .map(([x, y]) => `${x}px ${y}px 0 ${color}`)
-        .join(', ');
-    } else {
-      overlayTextBox.style.textShadow = '0 1px 3px rgba(0, 0, 0, 0.4)';
-    }
-  }
-  fitOverlayTextToContent();
+  if (overlayTextBox.textContent !== state.text) overlayTextBox.textContent = state.text;
+  overlayTextBox.style.fontSize = `${state.textSize}px`;
+  const width = state.stroke ? state.strokeWidth : 0;
+  const offsets = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+  overlayTextBox.style.textShadow = width
+    ? offsets.map(([x, y]) => `${x * width}px ${y * width}px 0 ${state.strokeColor}`).join(', ')
+    : '0 1px 3px rgba(0, 0, 0, 0.4)';
+  setOverlayTextVisibility(state.textVisible);
+  if (state.textVisible) fitOverlayTextToContent();
 }
 
 /**
@@ -247,7 +324,7 @@ function updateVcastConfig(config) {
   if (!config || !vcastAvatar || !vcastAvatarImage) return;
   vcastConfig = config;
 
-  vcastAvatarImage.src = config.avatarImage || '';
+  Promise.resolve(vcastFace.configure(config)).then(updateVcastMouth);
   vcastAvatar.style.display = config.enabled && config.avatarImage ? 'flex' : 'none';
   vcastAvatar.style.width = `${config.size || 150}px`;
   vcastAvatar.style.height = `${config.size || 150}px`;
@@ -264,24 +341,15 @@ function updateVcastConfig(config) {
     'idle-rotate',
     'idle-heartbeat',
     'idle-stomp',
-    'idle-micro-rotate'
+    'idle-micro-rotate',
+    ...VcastMotion.idle.map(name => `idle-${name}`)
   );
 
   const positionClass = `position-${config.position || 'bottom-right'}`;
   vcastAvatar.classList.add(positionClass);
 
-  const animationMap = {
-    bounce: 'idle-bounce',
-    shake: 'idle-shake',
-    rotate: 'idle-rotate',
-    breathe: 'idle-breathe',
-    tilt: 'idle-tilt',
-    'micro-rotate': 'idle-micro-rotate',
-    heartbeat: 'idle-heartbeat',
-    stomp: 'idle-stomp'
-  };
   const idleAnimation = config.idleAnimation || config.animation;
-  const animationClass = animationMap[idleAnimation];
+  const animationClass = VcastMotion.idle.includes(idleAnimation) ? `idle-${idleAnimation}` : null;
   if (animationClass) {
     vcastAvatar.classList.add(animationClass);
   }
@@ -292,8 +360,8 @@ function updateVcastConfig(config) {
     ((config.idleIntensity ?? 100) / 100) * 5
   );
 
-  if (config.enabled && config.voiceReaction) {
-    if (vcastMicDeviceId !== config.micDeviceId) {
+  if (VcastMotion.enabled(config)) {
+    if (vcastMicDeviceId !== (config.micDeviceId || null)) {
       stopVcastMic();
     }
     vcastMicDeviceId = config.micDeviceId || null;
@@ -302,11 +370,14 @@ function updateVcastConfig(config) {
     stopVcastMic();
     vcastAvatar.classList.remove('mic-bright', 'mic-dim', 'mic-pulse', 'mic-glow');
     vcastAvatar.classList.remove('mic-glow');
+    vcastAvatar.style.filter = '';
+    vcastMicActive=false; updateVcastMouth();
     if (vcastAvatarImage) {
       vcastAvatarImage.style.transform = '';
       vcastAvatarImage.style.filter = '';
     }
   }
+  window.dispatchEvent(new Event('vcastConfigRendered'));
 }
 
 function updateVcastState(state) {
@@ -378,7 +449,7 @@ async function startVcastMic() {
     if (
       requestId !== vcastMicRequestId ||
       !vcastConfig?.enabled ||
-      !vcastConfig?.voiceReaction
+      !VcastMotion.enabled(vcastConfig)
     ) {
       stream.getTracks().forEach(track => track.stop());
       return;
@@ -402,6 +473,7 @@ function stopVcastMic() {
     vcastMicStream.getTracks().forEach(track => track.stop());
   }
   vcastMicStream = null;
+  vcastMicActive=false; updateVcastMouth();
   if (vcastMicAnalyzer?.audioContext) {
     vcastMicAnalyzer.audioContext.close();
   }
@@ -418,10 +490,11 @@ function loopVcastMic() {
   const data = new Uint8Array(analyzer.frequencyBinCount);
   analyzer.getByteFrequencyData(data);
   const avg = data.reduce((sum, v) => sum + v, 0) / data.length;
-  const sensitivity = vcastConfig?.voiceSensitivity ?? 50;
-  const threshold = vcastConfig?.voiceThreshold ?? Math.max(10, 120 - sensitivity);
+  const level = VcastMotion.level(avg, vcastConfig);
   const intensity = ((vcastConfig?.micIntensity ?? 100) / 100) * 5;
-  const active = avg > threshold;
+  const active = level.active;
+  vcastMicActive=active; updateVcastMouth();
+  const volume = level.value;
   const micAnimation = vcastConfig?.micAnimation || 'none';
 
   if (vcastAvatarImage) {
@@ -440,19 +513,19 @@ function loopVcastMic() {
       vcastAvatarImage.style.filter = `brightness(${brightness})`;
     }
   } else if (micAnimation === 'scale') {
-    vcastAvatar.classList.toggle('mic-pulse', active);
+
     if (vcastAvatarImage && active) {
-      const scale = 1 + Math.min(0.12 * intensity, avg / 400);
+      const scale = 1 + Math.min(0.12 * intensity, volume / 400);
       vcastAvatarImage.style.transform = `scale(${scale})`;
     }
   } else if (micAnimation === 'bounce') {
     if (vcastAvatarImage && active) {
-      const offset = Math.min(24 * intensity, avg / 6);
+      const offset = Math.min(24 * intensity, volume / 6);
       vcastAvatarImage.style.transform = `translateY(-${offset}px)`;
     }
   } else if (micAnimation === 'nod') {
     if (vcastAvatarImage && active) {
-      const angle = -Math.min(18 * intensity, avg / 5);
+      const angle = -Math.min(18 * intensity, volume / 5);
       vcastAvatarImage.style.transform = `rotate(${angle}deg)`;
     }
   } else if (micAnimation === 'glow') {
@@ -474,110 +547,80 @@ function loopVcastMic() {
     }
   }
 
+  if (active && vcastAvatarImage) {
+    const transform = VcastMotion.transform(micAnimation, volume, intensity / 5, performance.now());
+    if (transform) vcastAvatarImage.style.transform = transform;
+  }
+
   vcastMicAnimationId = requestAnimationFrame(loopVcastMic);
 }
 
 
 // 起動直後から必ずセットアップモード(枠＋ハンドル有効)にしておく
-document.body.classList.add('setup-mode');
-
-// インジケーター → メイン → オーバーレイ で飛んでくる「setupModeChanged」通知を受信
-if (window.electronAPI && typeof window.electronAPI.onSetupModeChanged === 'function') {
-  window.electronAPI.onSetupModeChanged((mode) => {
-    setupMode = !!mode;
+const indicatorControls = window.electronAPI?.indicator;
+if (indicatorControls) {
+  let receivedSettings = false;
+  function applyIndicatorControls(state) {
+    setupMode = state.setup;
     document.body.classList.toggle('setup-mode', setupMode);
-    setOverlayTextEditing(setupMode);
-    if (!setupMode && overlayTextPanel) {
-      overlayTextPanel.classList.remove('is-open');
-    }
-    console.log('[Overlay] Setup mode:', setupMode ? 'ON' : 'OFF');
+    document.body.classList.toggle('drawing-mode', state.drawing === true);
+    applyOverlayTextStyles(state);
+  }
+  indicatorControls.onChanged(state => {
+    receivedSettings = true;
+    applyIndicatorControls(state);
   });
+  indicatorControls.getState().then(state => {
+    if (!receivedSettings) applyIndicatorControls(state);
+  }).catch(console.error);
 }
 
-setOverlayTextEditing(setupMode);
-
-if (overlayTextToggle && overlayTextItem) {
-  let isVisible = !overlayTextItem.classList.contains('is-hidden');
-  overlayTextToggle.addEventListener('click', () => {
-    isVisible = !isVisible;
-    setOverlayTextVisibility(isVisible);
-    if (isVisible) {
-      fitOverlayTextToContent();
-      overlayTextBox?.focus();
-    }
-  });
-}
-
-if (overlayTextSettingsToggle && overlayTextPanel) {
-  overlayTextSettingsToggle.addEventListener('click', (event) => {
-    event.stopPropagation();
-    overlayTextPanel.classList.toggle('is-open');
-  });
-}
-
-document.addEventListener('click', (event) => {
-  if (!overlayTextPanel || !overlayTextPanel.classList.contains('is-open')) return;
-  if (overlayTextPanel.contains(event.target)) return;
-  if (overlayTextSettingsToggle && overlayTextSettingsToggle.contains(event.target)) return;
-  overlayTextPanel.classList.remove('is-open');
-});
-
-if (overlayTextSize) {
-  overlayTextSize.addEventListener('input', applyOverlayTextStyles);
-}
-if (overlayTextStrokeToggle) {
-  overlayTextStrokeToggle.addEventListener('change', applyOverlayTextStyles);
-}
-if (overlayTextStrokeWidth) {
-  overlayTextStrokeWidth.addEventListener('input', applyOverlayTextStyles);
-}
-if (overlayTextStrokeColor) {
-  overlayTextStrokeColor.addEventListener('input', applyOverlayTextStyles);
-}
-if (overlayTextBox) {
-  overlayTextBox.addEventListener('input', fitOverlayTextToContent);
-  overlayTextBox.addEventListener('blur', fitOverlayTextToContent);
-  applyOverlayTextStyles();
-}
-
-if (overlayTextDragHandle && overlayTextItem) {
-  let isDragging = false;
-  let startX = 0;
-  let startY = 0;
-  let startLeft = 0;
-  let startTop = 0;
-
-  const onDragMove = (event) => {
-    if (!isDragging) return;
-    const dx = event.clientX - startX;
-    const dy = event.clientY - startY;
-    const maxLeft = window.innerWidth - overlayTextItem.offsetWidth - 10;
-    const maxTop = window.innerHeight - overlayTextItem.offsetHeight - 10;
-    const nextLeft = Math.min(Math.max(startLeft + dx, 10), Math.max(maxLeft, 10));
-    const nextTop = Math.min(Math.max(startTop + dy, 10), Math.max(maxTop, 10));
-    overlayTextItem.style.left = `${nextLeft}px`;
-    overlayTextItem.style.top = `${nextTop}px`;
-    overlayTextItem.style.right = 'auto';
-  };
-
-  const onDragEnd = () => {
-    if (!isDragging) return;
-    isDragging = false;
-    document.removeEventListener('pointermove', onDragMove);
-    document.removeEventListener('pointerup', onDragEnd);
-  };
-
-  overlayTextDragHandle.addEventListener('pointerdown', (event) => {
-    if (!setupMode) return;
-    event.preventDefault();
+const overlayTextDragHandle = document.getElementById('overlayTextDragHandle');
+if (overlayTextItem && overlayTextDragHandle) {
+  let drag = null;
+  function moveText(left, top) {
+    const x = Math.max(0, Math.min(left, window.innerWidth - overlayTextItem.offsetWidth));
+    const y = Math.max(0, Math.min(top, window.innerHeight - overlayTextItem.offsetHeight));
+    overlayTextItem.style.left = `${x}px`;
+    overlayTextItem.style.top = `${y}px`;
+    overlayTextItem.style.transform = 'none';
+  }
+  overlayTextDragHandle.addEventListener('pointerdown', event => {
+    if (!setupMode || event.button !== 0 || drag) return;
     const rect = overlayTextItem.getBoundingClientRect();
-    isDragging = true;
-    startX = event.clientX;
-    startY = event.clientY;
-    startLeft = rect.left;
-    startTop = rect.top;
-    document.addEventListener('pointermove', onDragMove);
-    document.addEventListener('pointerup', onDragEnd);
+    drag = { pointer:event.pointerId, offsetX:event.clientX-rect.left, offsetY:event.clientY-rect.top };
+    overlayTextItem.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  overlayTextItem.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    if (!setupMode) { stopDrag(event); return; }
+    moveText(event.clientX - drag.offsetX, event.clientY - drag.offsetY);
+  });
+  function stopDrag(event) {
+    if (!drag || (event && drag.pointer !== event.pointerId)) return;
+    const pointer = drag.pointer;
+    drag = null;
+    if (overlayTextItem.hasPointerCapture(pointer)) overlayTextItem.releasePointerCapture(pointer);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    overlayTextItem.addEventListener(type, stopDrag);
+  }
+  new ResizeObserver(() => {
+    if (!overlayTextItem.checkVisibility()) stopDrag();
+  }).observe(overlayTextItem);
+  window.addEventListener('resize', () => {
+    if (!overlayTextItem.style.left || !overlayTextItem.checkVisibility()) return;
+    const rect = overlayTextItem.getBoundingClientRect();
+    moveText(rect.left, rect.top);
+  });
+  window.addEventListener('blur', () => stopDrag());
+  overlayTextDragHandle.addEventListener('keydown', event => {
+    const direction = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+    if (!setupMode || !direction || drag) return;
+    event.preventDefault();
+    const rect = overlayTextItem.getBoundingClientRect(), step = event.shiftKey ? 25 : 8;
+    moveText(rect.left + direction[0] * step, rect.top + direction[1] * step);
   });
 }
 
@@ -720,21 +763,30 @@ function showStampOnOverlay(payload, options = {}) {
 
   let src = payload.filename;
 
-  // ★ 着信音を再生
-  if (options.playSound !== false) {
-    playStampSound(src);
+  // ★ P0セキュリティ: 外部の絶対URLは読み込まない。
+  // 相対パス（/stamps/・/images/・stamps/）のみ許可し、
+  // リスナー送信による任意URL描画（IP・時刻の外部リーク）を防ぐ。
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//')) {
+    console.warn('[Overlay] 外部URLスタンプを拒否:', src);
+    return;
   }
 
   // ★ 修正:パス処理を改善
-  if (/^https?:\/\//i.test(src)) {
-    // 1. HTTP/HTTPSの絶対URLはそのまま使う
-    // (何もしない)
-  } else if (src.startsWith('/')) {
-    // 2. "/" から始まる場合は、先頭の "/" を削除
+  //（着信音は画像スタンプのロード成功後＝表示と同時に鳴らす。
+  //　従来はここで再生していたため、読込失敗やパストラバーサリー拒否時に
+  //　「音だけ鳴って映像が出ない」状態になっていた → showStampOnOverlay内の
+  //　img load ハンドラへ移動済み）
+  if (src.startsWith('/')) {
+    // 1. "/" から始まる場合は、先頭の "/" を削除
     src = src.substring(1);
   } else if (!src.startsWith(`${STAMP_DIR}/`)) {
-    // 3. "stamps/" で始まっていない場合は追加
+    // 2. "stamps/" で始まっていない場合は追加
     src = `${STAMP_DIR}/${src}`;
+  }
+  // 3. パストラバーサリー（../）を含むパスは拒否
+  if (src.includes('..')) {
+    console.warn('[Overlay] 不正なパスのスタンプを拒否:', src);
+    return;
   }
 
   console.log('[Overlay] Stamp path:', src);
@@ -745,6 +797,17 @@ function showStampOnOverlay(payload, options = {}) {
 
   if (isVideo) {
     // ===== 動画スタンプの処理 =====
+    // ★ 連打防止ON: 再生中の動画があるときの挙動
+    if (videoStampAntiSpam && activeVideoEntries.size > 0) {
+      if (videoStampAntiSpamMode === 'replace') {
+        // 再生中の動画を停止して新しい動画に切り替え
+        for (const entry of [...activeVideoEntries]) entry.stop();
+      } else {
+        console.log('[Overlay] 連打防止: 再生中のため動画スタンプを無視:', src);
+        return;
+      }
+    }
+
     const video = document.createElement('video');
     video.className = 'stamp-instance';
     video.src = src;
@@ -794,36 +857,82 @@ function showStampOnOverlay(payload, options = {}) {
     });
 
        // ★ 動画が終わったら即座に消す
-    video.addEventListener('ended', () => {
-      video.classList.add('fade-out');
-      setTimeout(() => {
-        video.pause();
-        video.remove();
-      }, 400); // フェードアウト時間
-    });
+     let videoRemoved = false;
+     const videoEntry = {
+       stop: () => {
+         if (videoRemoved) return;
+         videoRemoved = true;
+         activeVideoEntries.delete(videoEntry);
+         videoEntry.audioStopped = true;
+         if (videoEntry.audioNodes) {
+           try {
+             videoEntry.audioNodes.source.disconnect();
+             videoEntry.audioNodes.gainNode.disconnect();
+             videoEntry.audioNodes.analyser.disconnect();
+           } catch (e) {}
+         }
+         video.pause();
+         video.remove();
+       }
+     };
+     activeVideoEntries.add(videoEntry);
+     const removeVideo = videoEntry.stop;
 
-    video.addEventListener('error', () => {
-      console.error('[Overlay] Failed to load video:', src);
-    });
+     // ★ 音量均一化: Web Audio グラフ経由で再生
+     if (videoStampNormalize && !videoStampMuted) {
+       video.volume = 1;
+       if (!setupVideoNormalization(video, videoEntry, src)) {
+         video.volume = videoStampVolume; // 失敗時は通常再生へ
+       }
+     }
 
-    document.body.appendChild(video);
+     video.addEventListener('ended', () => {
+       video.classList.add('fade-out');
+       setTimeout(removeVideo, 400); // フェードアウト時間
+     });
 
-    // 設定された時間で消す
-    const fadeOutTime = stampDuration - 400; // 0.4秒前にフェードアウト開始
-    setTimeout(() => {
-      video.classList.add('fade-out');
-    }, fadeOutTime);
+     video.addEventListener('error', () => {
+       console.error('[Overlay] Failed to load video:', src);
+       video.classList.add('fade-out');
+       setTimeout(removeVideo, 400);
+     });
 
-    setTimeout(() => {
-      video.pause();
-      video.remove();
-    }, stampDuration);
+     document.body.appendChild(video);
+
+     // ★ P1: 設定された時間で消す（メタデータ読込完了＝表示開始から計測。
+     // 読込に時間がかかるスタンプで「見えたそばから消える」のを防ぐ）
+     // ★ P2-J: 「最後まで再生」ON のときは動画長に合わせて消す（安全上限 60秒+表示時間。
+     // duration が読めないファイルは従来通り表示時間で消える）
+     video.addEventListener('loadedmetadata', () => {
+     let totalMs = stampDuration;
+     if (videoStampPlayToEnd) {
+       const durMs = Number.isFinite(video.duration) && video.duration > 0 ? video.duration * 1000 : 0;
+       totalMs = durMs > 0 ? Math.min(durMs + 400, 60000 + stampDuration) : stampDuration;
+     }
+     const fadeOutTime = Math.max(totalMs - 400, 100);
+     setTimeout(() => {
+       video.classList.add('fade-out');
+     }, fadeOutTime);
+
+     setTimeout(removeVideo, totalMs);
+     }, { once: true });
 
   } else {
     // ===== 画像スタンプの処理(既存のまま) =====
     const img = document.createElement('img');
     img.className = 'stamp-instance';
-    img.src = src;
+    // お絵かき専用の受信処理で作ったキャンバスだけを画像化する。
+    img.src = options.drawingCanvas instanceof HTMLCanvasElement ? options.drawingCanvas.toDataURL('image/png') : src;
+    if(options.drawingCanvas instanceof HTMLCanvasElement)img.dataset.drawing='true';
+
+    // ★ P2-I: 同時表示制御用エントリー（削除時は一覧から外して DOM からも消す）
+    const imageEntry = { el: img };
+    const removeImage = () => {
+      const index = activeImageStamps.indexOf(imageEntry);
+      if (index !== -1) activeImageStamps.splice(index, 1);
+      img.remove();
+    };
+    imageEntry.remove = removeImage;
     
 img.addEventListener('load', () => {
       const overlayWidth =
@@ -859,6 +968,20 @@ img.addEventListener('load', () => {
       
       // ★ ロード完了後にDOMに追加
       document.body.appendChild(img);
+
+      // ★ 着信音は表示と同時（ロード成功後）に鳴らす
+      if (options.playSound !== false) {
+        playStampSound(src);
+      }
+
+      // ★ P2-I: 同時表示に登録。上限超過は最も古い画像から消す（自分自身が
+      // 即座に追い出されないよう、自分の分は除外して判定する）
+      activeImageStamps.push(imageEntry);
+      while (activeImageStamps.length > MAX_CONCURRENT_IMAGE_STAMPS) {
+        const oldest = activeImageStamps.find((entry) => entry !== imageEntry);
+        if (!oldest) break;
+        oldest.remove();
+      }
     });
 
     img.addEventListener('error', () => {
@@ -868,15 +991,25 @@ img.addEventListener('load', () => {
   
 
 
-    // 設定された時間で消す
-    const fadeOutTime = stampDuration - 400; // 0.4秒前にフェードアウト開始
-    setTimeout(() => {
-      img.classList.add('fade-out');
-    }, fadeOutTime);
+    // ★ P1: ロード完了後にフェードアウトを scheduled
+    // （従来は表示前からタイマー開始しており、読込が遅いスタンプは
+    // 表示された直後に消えていた）
+    img.addEventListener('load', () => {
+      // ★ P1: 設定された時間で消す
+      const fadeOutTime = stampDuration - 400; // 0.4秒前にフェードアウト開始
+      setTimeout(() => {
+        img.classList.add('fade-out');
+      }, fadeOutTime);
 
-    setTimeout(() => {
-      img.remove();
-    }, stampDuration);
+      setTimeout(() => {
+        removeImage(); // ★ P2-I: 一覧からも解除
+      }, stampDuration);
+    }, { once: true });
+
+    img.addEventListener('error', () => {
+      console.error('[Overlay] Failed to load stamp image:', src);
+      removeImage(); // ★ P2-I: 一覧からも解除
+    });
   }
 }
 
@@ -901,12 +1034,50 @@ if (window.electronAPI && typeof window.electronAPI.onStamp === 'function') {
   console.warn('[Overlay] electronAPI.onStamp が利用できません');
 }
 
+// ★ 動画スタンプ連打防止設定受信
+if (window.electronAPI && typeof window.electronAPI.onVideoAntiSpam === 'function') {
+  window.electronAPI.onVideoAntiSpam((payload) => {
+    if (!payload) return;
+    videoStampAntiSpam = !!payload.enabled;
+    if (payload.mode === 'replace' || payload.mode === 'ignore') {
+      videoStampAntiSpamMode = payload.mode;
+    }
+    console.log('[Overlay] Video anti-spam updated:', videoStampAntiSpam, videoStampAntiSpamMode);
+  });
+}
+
+// ★ 音量均一化設定受信
+if (window.electronAPI && typeof window.electronAPI.onVideoNormalize === 'function') {
+  window.electronAPI.onVideoNormalize((payload) => {
+    if (!payload) return;
+    videoStampNormalize = !!payload.enabled;
+    if (payload.mode === 'ffmpeg' || payload.mode === 'realtime') {
+      videoStampNormalizeMode = payload.mode;
+    }
+    console.log('[Overlay] Video normalize updated:', videoStampNormalize, videoStampNormalizeMode);
+  });
+}
+
+// ★ ラウドネスマップ受信（ffmpeg計測モード用）
+if (window.electronAPI && typeof window.electronAPI.onStampLoudness === 'function') {
+  window.electronAPI.onStampLoudness((payload) => {
+    const loudness = payload?.loudness;
+    if (!loudness) return;
+    Object.keys(loudness).forEach((key) => {
+      const lufs = Number(loudness[key]);
+      if (Number.isFinite(lufs)) stampLoudnessMap[key] = lufs;
+    });
+    console.log('[Overlay] Loudness map updated:', Object.keys(loudness).length, '件');
+  });
+}
+
 console.log('[Overlay] initialized, electronAPI:', !!window.electronAPI);
 
 loadOhinerimakiInitialState();
+let receivedVcastConfig = false;
 fetch('/api/vcast-config')
   .then(res => res.json())
-  .then(data => updateVcastConfig(data?.config))
+  .then(data => { if (!receivedVcastConfig) updateVcastConfig(data?.config); })
   .catch(() => {});
 fetch('/api/vcast-state')
   .then(res => res.json())
@@ -938,7 +1109,11 @@ if (window.electronAPI && typeof window.electronAPI.onStampDuration === 'functio
     if (typeof payload.baseSize === 'number') {
       stampBaseSize = Math.max(120, Math.min(480, payload.baseSize));
     }
-    console.log('[Overlay] Stamp duration updated:', stampDuration, 'ms', 'baseSize:', stampBaseSize);
+    // ★ P2-J: 最後まで再生フラグ（旧送信元は send しないので undefined のまま従来動作）
+    if (typeof payload.playToEnd === 'boolean') {
+      videoStampPlayToEnd = payload.playToEnd;
+    }
+    console.log('[Overlay] Stamp duration updated:', stampDuration, 'ms', 'baseSize:', stampBaseSize, 'playToEnd:', videoStampPlayToEnd);
   });
 } else {
   console.warn('[Overlay] electronAPI.onStampDuration が利用できません');
@@ -991,6 +1166,7 @@ if (window.electronAPI && typeof window.electronAPI.onOhinerimakiVolume === 'fun
 
 if (window.electronAPI && typeof window.electronAPI.onVcastConfig === 'function') {
   window.electronAPI.onVcastConfig((payload) => {
+    receivedVcastConfig = true;
     updateVcastConfig(payload);
   });
 } else {
@@ -1023,4 +1199,42 @@ fetch('/api/stamp-config').then(response => response.json()).then(({ config }) =
   videoStampMuted = !!config.muteVideo;
   stampDuration = (config.stampDuration ?? 3) * 1000;
   stampBaseSize = config.stampBaseSize ?? 220;
+  videoStampAntiSpam = !!config.videoStampAntiSpam;
+  videoStampAntiSpamMode = config.videoStampAntiSpamMode === 'replace' ? 'replace' : 'ignore';
+  videoStampNormalize = !!config.videoStampNormalize;
+  videoStampNormalizeMode = config.videoStampNormalizeMode === 'ffmpeg' ? 'ffmpeg' : 'realtime';
+  videoStampPlayToEnd = !!config.stampVideoPlayToEnd; // ★ P2-J
 }).catch(error => console.error('スタンプ設定の読み込みに失敗しました', error));
+
+// ラウドネスマップ初期読み込み（ffmpeg計測モード用）
+fetch('/api/stamps/loudness').then(response => response.json()).then((data) => {
+  const loudness = data?.loudness || {};
+  Object.keys(loudness).forEach((key) => {
+    const lufs = Number(loudness[key]);
+    if (Number.isFinite(lufs)) stampLoudnessMap[key.replace(/^\//, '')] = lufs;
+  });
+  console.log('[Overlay] Loudness map loaded:', Object.keys(loudness).length, '件');
+}).catch(error => console.error('ラウドネスマップの読み込みに失敗しました', error));
+
+
+window.addEventListener('pagehide', () => { stopVcastMic(); vcastFace.stop(); });
+
+// お絵かきスタンプは配信者側で作り直したPNG（512×512まで）。以前の版の線の記録も表示できる。
+const offDrawingStamp=window.electronAPI?.onDrawingStamp?.(stamp=>{
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  if(typeof stamp?.png==='string'){
+    const image=new Image();
+    image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);showStampOnOverlay({filename:'drawing.png'},{drawingCanvas:canvas});};
+    image.src='data:image/png;base64,'+stamp.png;
+    return;
+  }
+  if(!Array.isArray(stamp?.strokes) || stamp.strokes.length>512)return;
+  DrawingBoard.paint(canvas,stamp.strokes);
+  showStampOnOverlay({filename:'drawing.png'},{drawingCanvas:canvas});
+});
+window.addEventListener('pagehide',()=>offDrawingStamp?.());
+
+const vcastReadingApi=window.electronAPI?.vcastReading;
+const unsubscribeVcastReading=vcastReadingApi?.onChanged(state=>{vcastReadingEvents++;vcastReadingActive=!!state.active;updateVcastMouth();});
+vcastReadingApi?.getState().then(state=>{if(vcastReadingEvents)return;vcastReadingActive=!!state.active;updateVcastMouth();}).catch(()=>{});
+window.addEventListener('pagehide',()=>unsubscribeVcastReading?.());

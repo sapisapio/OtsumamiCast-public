@@ -5,7 +5,7 @@ let currentThemeIndex = 0;
 
 // ローカルストレージから設定を読み込み
 function loadTheme() {
-  const savedTheme = localStorage.getItem('theme') || 'light';
+  const savedTheme = appPrefs.getItem('theme') || 'light';
   currentThemeIndex = THEMES.indexOf(savedTheme);
   if (currentThemeIndex === -1) currentThemeIndex = 0;
   
@@ -27,7 +27,7 @@ function applyTheme(theme) {
   }
   
   // ローカルストレージに保存
-  localStorage.setItem('theme', theme);
+  appPrefs.setItem('theme', theme);
   
   // ロゴを更新
   updateLogo(theme);

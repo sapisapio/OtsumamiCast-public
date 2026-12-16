@@ -1,0 +1,88 @@
+.participation-row, .participation-form { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; margin: 5px 0; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .participation-section, :is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) #topicGachaHost { padding: 8px 10px; margin: 0; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .participation-section p { margin-block: 5px; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .talk-deck, :is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .talk-deck-row { gap: 5px 8px; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .talk-deck-card { padding: 7px; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .btn-primary { background: #48535d; border-color: #48535d; color: #fff; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .btn-primary:hover { background: #3b454e; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .talk-deck-primary { background: #48535d; color: #fff; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .listener-poll, #matchingPanel, #listenerPollPanel {
+  background: #f4f5f6; color: #303740; border-color: #cdd2d7;
+}
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-title, :is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-foot, #matchingPanel :is(.poll-title,.poll-foot), #listenerPollPanel :is(.poll-title,.poll-foot) { color: #454e58; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-option, #listenerPollPanel .poll-option { border-color: #bfc6cc; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-bar, #listenerPollPanel .poll-bar { background: #d4d8dc; }
+.participation-placement { position: relative; max-width: 100%; pointer-events: none; }
+.participation-placement:has(> [hidden]), .participation-placement:has(> .overlay-game-off) { display: none; }
+.participation-drag { display: none; position: absolute; top: 2px; right: 2px; z-index: 1; pointer-events: auto; touch-action: none; cursor: grab; background: #f4f5f6; border: 1px solid #a8afb5; border-radius: 4px; color: #37434d; padding: 1px 4px; }
+body.setup-mode .participation-drag { display: block; }
+.participation-drag:active { cursor: grabbing; }
+.participation-row[hidden], .participation-form[hidden] { display: none; }
+.participation-settings-title { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
+.participation-section[data-tab-feature-body][hidden] { display: none; }
+/* 配信の画面の置き方（話題・募集・投票・抽選のタブで共通） */
+.overlay-place .overlay-games-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; flex-wrap: wrap; }
+.participation-field { display: grid; gap: 3px; max-width: 480px; margin: 5px 0; }
+.participation-field[hidden] { display: none; }
+#matchingForm input[type="number"] { width: 5em; }
+#matchingNames:empty, #matchingStatus:empty, #drumStatus:empty { display: none; }
+#matchingPanel input { width: 100%; box-sizing: border-box; }
+#matchingPanel button.poll-option:disabled { background: #e9edf0; color: #56606a; border-color: #c2cad1; cursor: default; }
+.overlay-card-dismissable { pointer-events: auto; cursor: pointer; }
+body.drawing-mode .overlay-card-dismissable { pointer-events: none; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-host-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; max-width: 480px; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-host-options input { width: 100%; box-sizing: border-box; }
+:is(#tab-matching,#tab-poll,#tab-drum,#tab-topics) .poll-history-item { margin: 8px 0; }
+.covered-draw {
+  box-sizing: border-box;
+  width: var(--covered-draw-width, 360px);
+  max-width: calc(100vw - 16px);
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: #f8fafb;
+  color: #303944;
+  box-shadow: 0 4px 14px #27374728;
+  font: 12px/1.2 system-ui,sans-serif;
+}
+.covered-draw[hidden], .covered-draw-pager[hidden] { display: none; }
+.covered-draw-heading { height: 16px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.covered-draw-heading strong { font-size: 13px; }
+.covered-draw-stats { color: #52606c; overflow: hidden; text-overflow: ellipsis; }
+.covered-draw-stage { min-width: 0; position: relative; }
+.covered-draw-slots { display: grid; grid-template-columns: repeat(var(--draw-columns, 1), minmax(0, 1fr)); gap: 3px 6px; }
+.covered-draw-slot {
+  height: 24px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  border: 1px solid #d5dde4;
+  border-radius: 5px;
+  background: linear-gradient(#fff, #f1f3f6);
+  color: #303944;
+  font: inherit;
+  text-align: left;
+}
+.covered-draw-slot.is-covered, .covered-draw-pile {
+  border-color: #bac5ce;
+  background: repeating-linear-gradient(135deg, #edf0f3 0 5px, #e5eaf0 5px 6px);
+  box-shadow: inset 0 0 0 1px #fff9;
+}
+.covered-draw-slot.is-covered { justify-content: center; color: #46515c; }
+button.covered-draw-slot { cursor: pointer; }
+button.covered-draw-slot:hover { border-color: #455766; background: #dce5eb; }
+.covered-draw-slot.is-picked { background: #455766; border-color: #455766; color: #fff; font-weight: 700; }
+.covered-draw-index { flex: none; font-variant-numeric: tabular-nums; }
+.covered-draw-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.covered-draw-result { display: flex; align-items: center; gap: 4px; height: 23px; min-width: 0; }
+.covered-draw-status { flex: none; }
+.covered-draw-winner { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: 11px; }
+.covered-draw-pager { height: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; color:#52606c; }
+.covered-draw-pager > button { padding: 0 5px; line-height: 14px; border: 1px solid #bbc4cc; border-radius: 4px; background: #fff; color: #303944; cursor: pointer; font-size: 11px; }
+.covered-draw-pager > button:disabled { opacity: .42; cursor: default; }
+.covered-draw-pile { position: absolute; width: 108px; height: 24px; inset: 0; margin: auto; border: 1px solid #bac5ce; border-radius: 5px; box-shadow: 2px 3px #c5ccd4, -2px -3px #d5dce3; pointer-events: none; }
+@media (pointer: coarse) { #matchingPanel input { font-size: 16px; } }

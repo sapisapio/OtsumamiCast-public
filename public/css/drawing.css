@@ -1,0 +1,118 @@
+.drawing-panel { margin: 12px 0; padding: 14px; border: 1px solid #9996; border-radius: 8px; }
+.drawing-panel[hidden],.drawing-section[hidden] { display: none !important; }
+.drawing-modes { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px; }
+.drawing-tools { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:10px 0; }
+.drawing-tools label { display:flex; align-items:center; gap:4px; }
+#drawingMaxWatchers { width:4.5em; }
+.drawing-tools select,.drawing-tools button { min-height:40px; max-width:100%; }
+.drawing-surface { position:relative; width:min(100%,768px); }
+.drawing-surface.personal { width:min(100%,512px); }
+.drawing-canvas { display:block; width:100%; height:auto; border:1px solid #aaa; touch-action:none; background-color:#ddd; background-image:linear-gradient(45deg,#bbb 25%,transparent 25%),linear-gradient(-45deg,#bbb 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#bbb 75%),linear-gradient(-45deg,transparent 75%,#bbb 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
+.drawing-preview { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+/* 共有の消しゴムは結果が透明になるため、なぞっている間の仮表示は半透明の白にする。 */
+.drawing-preview.erasing { opacity:.55; }
+.drawing-host-canvas { max-width:768px; }
+.drawing-panel .small-text { display:block; margin:8px 0 0; }
+#tab-drawing { min-width:0; }
+.drawing-history { border-top:1px solid #9996; margin-top:16px; padding-top:8px; }
+.drawing-history-list { display:flex; gap:8px; max-width:768px; overflow-x:auto; padding:2px; }
+.drawing-history-item { display:grid; gap:4px; flex:0 0 114px; color:inherit; background:transparent; border:1px solid #9998; border-radius:6px; padding:4px; cursor:pointer; font:inherit; font-size:.82em; }
+.drawing-history-item[aria-pressed="true"], .drawing-history [data-drawing-history][aria-pressed="true"] { outline:2px solid #4389df; outline-offset:-2px; }
+.drawing-history-thumb { display:grid; place-items:center; height:65px; border-radius:4px; overflow:hidden; }
+.drawing-history-thumb img, .drawing-history-thumb canvas { display:block; width:100%; height:65px; object-fit:contain; }
+.drawing-history-preview { width:fit-content; max-width:100%; }
+.drawing-history-preview img, .drawing-history-preview canvas { display:block; max-width:100%; width:auto; height:auto; max-height:256px; object-fit:contain; border:1px solid #9996; border-radius:4px; }
+.drawing-history-thumb, .drawing-history-preview:not(:empty) { background:#ddd repeating-conic-gradient(#bbb 0% 25%, #ddd 0% 50%) 50% / 14px 14px; }
+
+.drawing-surface { overflow:hidden; border:1px solid #aaa; }
+.drawing-surface .drawing-canvas { border:0; cursor:crosshair; }
+.drawing-surface.has-brush-cursor .drawing-canvas { cursor:none; }
+.drawing-brush-cursor { position:absolute; z-index:1; pointer-events:none; border:1px solid #142138; box-sizing:border-box; border-radius:50%; box-shadow:0 0 0 1px #fff; transform:translate(-50%,-50%); }
+.drawing-brush-cursor[data-tool="eraser"] { border-style:dashed; }
+.drawing-preview[hidden], .drawing-brush-cursor[hidden] { display:none; }
+
+/* ===== ペイント風の道具の帯（全体お絵かき・お絵かきスタンプ共通） =====
+   部品の決まり：面は白、角丸は帯12px・ボタン8px・色の四角5px。強い色は「選んでいる」の青と「退室」の赤だけ。 */
+.paint { --paint-panel:#ffffff; --paint-soft:#f6f8fb; --paint-ink:#1f2a44; --paint-sub:#5b6680; --paint-line:#d6dee9;
+  --paint-accent:#3b7cf0; --paint-accent-soft:#e3ecfd; --paint-accent-ink:#1d4fb8; --paint-danger:#c2333b; --paint-danger-line:#e0525a; --paint-danger-soft:#fdecee;
+  --paint-stage:#dfe6ef; --paint-shadow:0 2px 8px rgba(31,42,68,.08); color:var(--paint-ink); }
+body.dark-mode .paint { --paint-panel:#2a2f3a; --paint-soft:#333a47; --paint-ink:#e6ebf5; --paint-sub:#a9b3c6; --paint-line:#465063;
+  --paint-accent:#6b9cf5; --paint-accent-soft:#2c3d5e; --paint-accent-ink:#cfe0ff; --paint-danger:#ff8f95; --paint-danger-line:#e0525a; --paint-danger-soft:#4a2a2e;
+  --paint-stage:#1f242d; --paint-shadow:0 2px 8px rgba(0,0,0,.35); }
+.paint-head { display:flex; align-items:center; gap:12px; margin:0 0 8px; }
+.paint-head h3 { margin:0; }
+.paint-who { color:var(--paint-sub); font-size:.85em; }
+/* 普通のボタンは色を付けない（白い面・紺の字・細い線）。色は「選んでいる」と「退室」だけ。 */
+.paint-action { min-height:36px; padding:6px 16px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer;
+  background:linear-gradient(var(--paint-panel), var(--paint-soft)); color:var(--paint-ink); border:1px solid var(--paint-line); box-shadow:var(--paint-shadow); }
+.paint-action:hover:not(:disabled) { border-color:var(--paint-sub); }
+.paint-action:disabled { cursor:default; color:var(--paint-sub); background:var(--paint-soft); box-shadow:none; border-style:dashed; }
+.paint-action[aria-pressed="true"] { background:var(--paint-accent-soft); border-color:var(--paint-accent); color:var(--paint-accent-ink); }
+.paint-room { min-width:120px; }
+.paint-room.leave { color:var(--paint-danger); border-color:var(--paint-danger-line); background:var(--paint-panel); }
+.paint-room.leave:hover { background:var(--paint-danger-soft); }
+.paint-actions { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 6px; }
+.paint-ribbon { background:var(--paint-panel); border:1px solid var(--paint-line); border-radius:12px; box-shadow:var(--paint-shadow); padding:8px 4px 4px; max-width:768px; }
+.paint-row { display:flex; flex-wrap:wrap; }
+.paint-row.paint-colors { border-top:1px solid var(--paint-line); margin-top:6px; padding-top:6px; }
+.paint-group { display:flex; flex-direction:column; align-items:center; padding:0 10px; border-right:1px solid var(--paint-line); }
+.paint-group:last-child { border-right:0; }
+.paint-group.paint-push { margin-left:auto; }
+.paint-group.paint-wide { position:relative; align-items:flex-start; border-right:0; }
+.paint-body { display:flex; align-items:center; gap:4px; min-height:60px; }
+.paint-cap { font-size:11px; color:var(--paint-sub); margin-top:2px; }
+.paint button { font:inherit; color:var(--paint-ink); }
+.paint-tool { width:54px; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0; white-space:nowrap;
+  font-size:11px !important; background:transparent; border:1px solid transparent; border-radius:8px; cursor:pointer; }
+.paint-tool svg { width:22px; height:22px; display:block; }
+.paint-tool:hover { background:var(--paint-soft); border-color:var(--paint-line); }
+.paint-tool[aria-pressed="true"] { background:var(--paint-accent-soft); border-color:var(--paint-accent); color:var(--paint-accent-ink); }
+.paint-size { gap:8px; }
+.paint-size input { width:110px; accent-color:var(--paint-accent); }
+.paint-size input:disabled { opacity:.45; }
+.paint-size-value { font-variant-numeric:tabular-nums; font-size:12px; }
+.paint-dot-box { width:50px; height:50px; border-radius:8px; border:1px solid var(--paint-line); background:var(--paint-soft); display:grid; place-items:center; overflow:hidden; }
+.paint-dot { display:block; border-radius:50%; background:var(--paint-sub); }
+.paint-layers, .paint-steps { flex-direction:column; justify-content:center; }
+.paint-layer, .paint-step { min-width:84px; padding:4px 10px; border-radius:8px; border:1px solid var(--paint-line); background:var(--paint-panel); font-size:12px !important; cursor:pointer; }
+.paint-layer[aria-pressed="true"] { background:var(--paint-accent-soft); border-color:var(--paint-accent); color:var(--paint-accent-ink); }
+.paint-step:disabled { opacity:.45; cursor:default; }
+.paint-color-body { gap:10px; align-items:flex-start; padding-top:2px; }
+.paint-fgbg { position:relative; width:58px; height:58px; flex:none; }
+.paint-swatch { position:absolute; width:38px; height:38px; padding:0; border-radius:8px; border:3px solid #fff; background:var(--chip); cursor:pointer;
+  box-shadow:0 0 0 1px #b9c4d4, 0 1px 3px rgba(31,42,68,.2); }
+.paint-first { left:0; top:0; z-index:2; }
+.paint-second { right:0; bottom:0; z-index:1; }
+.paint-swap { position:absolute; right:-4px; top:-6px; border:0; background:none; color:var(--paint-sub) !important; cursor:pointer; font-size:13px; padding:0; }
+.paint-palette { display:flex; gap:6px; }
+.paint-grays, .paint-hues { display:grid; grid-template-rows:repeat(3, 18px); grid-auto-flow:column; grid-auto-columns:18px; gap:3px; }
+.paint-grays { padding-right:6px; border-right:1px solid var(--paint-line); }
+.paint-chip { width:18px; height:18px; padding:0; border-radius:5px; border:1px solid rgba(31,42,68,.25); background:var(--chip); cursor:pointer; }
+.paint-chip.is-first { outline:2px solid var(--paint-accent); outline-offset:1px; }
+.paint-recent { display:flex; gap:3px; align-items:center; margin-top:4px; }
+.paint-recent small { font-size:10px; color:var(--paint-sub); margin-right:2px; }
+.paint-recent .paint-chip, .paint-empty { width:16px; height:16px; }
+.paint-empty { border-radius:5px; border:1px dashed var(--paint-line); }
+.paint-edit { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px; border:1px solid transparent; border-radius:8px; background:none; cursor:pointer; font-size:11px !important; }
+.paint-edit:hover { background:var(--paint-soft); border-color:var(--paint-line); }
+.paint-rainbow { width:26px; height:26px; border-radius:50%; background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red); border:2px solid #fff; box-shadow:0 0 0 1px #c6cfdc; }
+.paint-pop { position:absolute; left:60px; top:70px; z-index:20; width:256px; padding:12px; background:var(--paint-panel); border:1px solid var(--paint-line); border-radius:12px; box-shadow:0 6px 24px rgba(31,42,68,.22); }
+.paint-pop[hidden] { display:none; }
+.paint-pop hex-color-picker { width:100%; height:180px; }
+.paint-pop-row { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:var(--paint-sub); }
+.paint-mini { width:22px; height:22px; border-radius:6px; border:1px solid var(--paint-line); flex:none; }
+.paint-hex { width:84px; font:inherit; padding:2px 6px; border:1px solid var(--paint-line); border-radius:6px; background:var(--paint-panel); color:var(--paint-ink); }
+.paint-pop-buttons { display:flex; justify-content:flex-end; gap:6px; margin-top:10px; }
+.paint-pop-button { padding:4px 12px; border-radius:8px; border:1px solid var(--paint-line); background:var(--paint-panel); cursor:pointer; }
+.paint-pop-button.primary { background:var(--paint-accent); border-color:var(--paint-accent); color:#fff !important; }
+.paint-stage { margin-top:10px; padding:12px; border-radius:12px; background:var(--paint-stage); max-width:768px; box-sizing:border-box; }
+.paint-stage .drawing-surface { margin:0 auto; border:0; box-shadow:0 1px 4px rgba(31,42,68,.25); }
+.paint-statusbar { display:flex; gap:16px; margin-top:6px; padding:0 4px; color:var(--paint-sub); font-size:12px; font-variant-numeric:tabular-nums; }
+.drawing-surface.is-picking .drawing-canvas { cursor:crosshair; }
+.paint-keys { color:var(--paint-sub, inherit); text-align:left; }
+@media (max-width:640px) {
+  .paint-group { padding:0 6px; }
+  .paint-tool { width:46px; }
+  .paint-size input { width:80px; }
+  .paint-pop { left:0; }
+}

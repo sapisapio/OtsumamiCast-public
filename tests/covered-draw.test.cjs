@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { DrumDraw, drawLayout } = require('../server/drum-draw');
+
+test('候補を確定し、選択後は当選だけを見せてから残りを公開する', async () => {
+  const picks = [];
+  const draw = new DrumDraw({ pick: count => { picks.push(count); return 0; }, now: () => 1234 });
+  const transitions = [];
+  draw.advance = (round, phase) => transitions.push(() => { round.phase = phase; draw.publish(); });
+  await assert.rejects(draw.prepare(['Ａ', 'a']), /重複/);
+  const options = ['ゲームA', 'ゲームB', 'ゲームC'];
+  const initial = await draw.prepare(options);
+  assert.equal(draw.snapshot(true).round, null);
+  draw.showOnDisplay(true);
+  assert.deepEqual(draw.snapshot(true).round.labels, options);
+  const { number } = initial.round;
+  assert.throws(() => draw.start(number + 1));
+  draw.start(number);
+  assert.deepEqual(picks, [3,2]);
+  assert.equal(draw.snapshot().round.startedAt, 1234);
+  assert.equal(draw.snapshot(true).round.labels, undefined);
+  await assert.rejects(draw.prepare(['別A','別B']));
+  assert.throws(() => draw.choose(number, 0));
+  transitions.shift()();
+  const chosen = draw.choose(number, 1);
+  assert.equal(chosen.round.winner, 'ゲームC');
+  assert.equal(chosen.round.labels, undefined);
+  assert.throws(() => draw.choose(number, 0));
+  transitions.shift()();
+  assert.deepEqual(draw.snapshot(true).round.labels, ['ゲームB','ゲームC','ゲームA']);
+  assert.equal(draw.snapshot(true).round.winner, 'ゲームC');
+});
+
+test('表示部が狭いときはページを共有し、表示している札から選ぶ', async () => {
+  const draw = new DrumDraw({ pick: count => count - 1 });
+  draw.advance = (round, phase) => { round.phase = phase; };
+  const options = Array.from({ length:10 }, (_, index) => `候補 ${index + 1}`);
+  const { round:{ number } } = await draw.prepare(options);
+  assert.equal(drawLayout(345, 200, 10).columns, 2);
+  draw.showOnDisplay(true);
+  draw.resize(180, 190);
+  const { perPage } = draw.start(number).round;
+  assert.ok(perPage < options.length);
+  assert.throws(() => draw.choose(number, perPage), /表示中/);
+  assert.equal(draw.page(number, 1).round.page, 1);
+  assert.equal(draw.snapshot(true).round.page, 1);
+  draw.choose(number, perPage);
+  assert.equal(draw.snapshot(true).round.winner, options[perPage]);
+  draw.page(number, -1);
+  assert.equal(draw.snapshot(true).round.winner, options[perPage]);
+});

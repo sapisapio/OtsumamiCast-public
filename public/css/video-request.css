@@ -1,0 +1,31 @@
+/* 動画リクエストのタブ。部品はスタンプ一覧（stamp-list.css の .stamp-ui）と同じ決まりを使い、
+   足すのは札（再生中・待ち・断った）と受付のスイッチだけ。見本は docs/mock/video-request/index.html */
+.vr-ui .tab-intro { margin: 0 0 10px; }
+.vr-ui .vr-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+
+/* 札：青＝再生中／灰＝待ち／赤＝断った */
+.vr-ui .vr-tag { display: inline-flex; align-items: center; font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 4px; border: 1px solid var(--su-line); color: var(--su-muted); background: var(--su-face); white-space: nowrap; }
+.vr-ui .vr-tag.vr-now-tag { color: var(--su-accent-ink); background: var(--su-accent-soft); border-color: var(--su-accent-line); }
+.vr-ui .vr-tag.vr-ng { color: var(--su-danger); background: var(--su-danger-soft); border-color: #e7c3c0; }
+
+/* 再生中・順番待ち */
+.vr-ui .vr-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vr-ui .vr-now-text { min-width: 0; }
+.vr-ui .vr-queue { list-style: none; margin: 0; padding: 0; }
+.vr-ui .vr-queue li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--su-line); }
+.vr-ui .vr-queue li:first-child { border-top: 0; }
+.vr-ui .vr-queue .vr-n { color: var(--su-muted); font-size: var(--su-fs-note); font-variant-numeric: tabular-nums; text-align: right; }
+.vr-ui .vr-queue .vr-t { min-width: 0; }
+.vr-ui .vr-queue .vr-title { font-weight: 400; font-size: var(--su-fs-ui); }
+.vr-ui .vr-mine { font-size: 10px; color: var(--su-accent-ink); background: var(--su-accent-soft); border-radius: 3px; padding: 2px 5px; margin-right: 6px; }
+.vr-ui .vr-queue:empty { display: none; }
+.vr-ui .vr-queue:not(:empty) + .su-hint { display: none; }
+
+/* 設定 */
+.vr-ui .vr-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; margin-bottom: 10px; }
+.vr-ui .vr-url { flex: 1 1 220px; min-width: 0; }
+.vr-ui .vr-result:empty { display: none; }
+.vr-ui .vr-result.vr-bad { color: var(--su-danger); }
+@media (max-width: 560px) {
+  .vr-ui .vr-field { grid-template-columns: 1fr; gap: 4px; }
+}

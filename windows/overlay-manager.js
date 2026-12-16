@@ -1,8 +1,15 @@
 const { app, BrowserWindow, screen } = require('electron');
+// 設定ファイル（app-settings.json）のフォルダ。exe の横の settings
+const settingsDir = () => process.env.OTS_USER_DATA;
 const path = require('path');
 
 let indicatorWindow = null;
 let overlayWindow = null;
+let barSize = null;
+let barOffset = { x: 0, y: 0 };
+let lastIndicatorBounds = null;
+let lastIndicatorShape = '';
+const INDICATOR_PANEL_WIDTH = 314;
 
 
 function reinforceTopMost(targetWindow) {
@@ -29,14 +36,17 @@ function saveBounds() {
   clearTimeout(saveTimer);
   if (!overlayWindow || overlayWindow.isDestroyed() || !indicatorWindow || indicatorWindow.isDestroyed()) return;
   try {
-    writeSettings(app.getPath('userData'), {
-      overlay: overlayWindow.getBounds(), indicator: indicatorWindow.getBounds()
+    const bounds = indicatorWindow.getBounds();
+    const bar = barSize || bounds;
+    writeSettings(settingsDir(), {
+      overlay: overlayWindow.getBounds(),
+      indicator: { x: bounds.x + barOffset.x, y: bounds.y + barOffset.y, width: bar.width, height: bar.height }
     });
   } catch (error) { console.error('表示領域を保存できませんでした', error); }
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveBounds, 200); }
 function savedLayout() {
-  const saved = readSettings(app.getPath('userData'));
+  const saved = readSettings(settingsDir());
   const o = saved.overlay || {};
   const i = saved.indicator || {};
   const width = Number.isFinite(o.width) ? Math.max(200, Math.min(8192, Math.round(o.width))) : 600;
@@ -57,11 +67,17 @@ function savedLayout() {
  */
 function createIndicatorWindow() {
   const saved = savedLayout();
-  
+  // Windowsの通知バーは、サブメニューを開いても窓の横幅を変えない。
+  // 空いている部分は窓の形から外し、背後のアプリへクリックを通す。
+  const fixed = process.platform === 'win32' && typeof BrowserWindow.prototype.setShape === 'function';
+  const width = fixed ? INDICATOR_PANEL_WIDTH : saved.indicatorWidth;
+  barSize = { width: Math.min(width, saved.indicatorWidth), height: saved.indicatorHeight };
+  barOffset = { x: width - barSize.width, y: 0 };
+
   indicatorWindow = new BrowserWindow({
-    x: saved.x,  // 右端から250px+20px
+    x: saved.x + saved.indicatorWidth - width,
     y: saved.y,
-    width: saved.indicatorWidth,
+    width,
     height: saved.indicatorHeight,
     title: '通知バー',
     frame: false,
@@ -72,6 +88,7 @@ function createIndicatorWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: true,
       preload: path.join(__dirname, '..', 'preload-overlay.js')
     }
   });
@@ -83,6 +100,9 @@ function createIndicatorWindow() {
   );
   reinforceTopMost(indicatorWindow);
   indicatorWindow.setIgnoreMouseEvents(false);
+  if (fixed) setIndicatorShape([{ ...barOffset, ...barSize }]);
+  // 投稿一覧や投稿元IPを配信用のキャプチャに含めない。
+  indicatorWindow.setContentProtection(true);
 
   // ★ 読み込み完了時に、覚えているテーマを一度だけ送る
   indicatorWindow.webContents.on('did-finish-load', () => {
@@ -97,6 +117,9 @@ function createIndicatorWindow() {
       overlayWindow.close();
     }
     indicatorWindow = null;
+    barSize = null;
+    lastIndicatorBounds = null;
+    lastIndicatorShape = '';
   });
 
   ['show', 'focus', 'blur', 'restore'].forEach((eventName) => {
@@ -105,19 +128,11 @@ function createIndicatorWindow() {
   
   // インジケーターをドラッグ → オーバーレイも追従（右端を揃える）
   indicatorWindow.on('move', () => {
+    const bounds = indicatorWindow.getBounds();
+    if (lastIndicatorBounds && bounds.x === lastIndicatorBounds.x && bounds.y === lastIndicatorBounds.y) return;
     scheduleSave();
-    if (overlayWindow) {
-      const [x, y] = indicatorWindow.getPosition();
-      const [overlayWidth] = overlayWindow.getSize();
-      const [indWidth, indHeight] = indicatorWindow.getSize();
-      
-      // オーバーレイの右端 = インジケーターの右端
-      // 縦方向は「インジケーターのすぐ下」から 2px だけ詰める
-      overlayWindow.setPosition(
-        x + indWidth - overlayWidth,
-        y + indHeight - 2
-      );
-    }
+    followIndicator(bounds);
+
   });
 }
 
@@ -126,12 +141,11 @@ function createIndicatorWindow() {
  */
 function createOverlayWindow() {
   const saved = savedLayout();
-  const [indX, indY] = indicatorWindow.getPosition();
-  const [indWidth, indHeight] = indicatorWindow.getSize();
+  const anchor = indicatorAnchor(indicatorWindow.getBounds());
   
   overlayWindow = new BrowserWindow({
-    x: indX + indWidth - saved.width,  // 右端を揃える（左に出っ張る）
-    y: indY + indHeight - 2,   // ★ ここも高さ基準で 2px 詰め
+    x: anchor.right - saved.width,
+    y: anchor.bottom - 2,
     width: saved.width,
     height: saved.height,
     title: '表示部',
@@ -143,6 +157,7 @@ function createOverlayWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: true,
       preload: path.join(__dirname, '..', 'preload-overlay.js')
     }
   });
@@ -173,7 +188,10 @@ function createOverlayWindow() {
   });
 
   ['show', 'focus', 'blur', 'restore'].forEach((eventName) => {
-    overlayWindow.on(eventName, () => reinforceTopMost(overlayWindow));
+    overlayWindow.on(eventName, () => {
+      reinforceTopMost(overlayWindow);
+      if (indicatorWindow && !indicatorWindow.isDestroyed()) indicatorWindow.moveTop();
+    });
   });
 }
 
@@ -185,16 +203,12 @@ function resizeOverlay(width, height) {
   width = Math.max(200, Math.min(8192, width));
   height = Math.max(120, Math.min(8192, height));
   if (overlayWindow && indicatorWindow) {
-    const [indX, indY] = indicatorWindow.getPosition();
-    const [indWidth, indHeight] = indicatorWindow.getSize();
-    
-    // 右端 = インジケーターの右端
-    const rightEdge = indX + indWidth;
+    const anchor = indicatorAnchor(indicatorWindow.getBounds());
     
     // オーバーレイをリサイズ（右端固定、左に伸びる）
     overlayWindow.setBounds({
-      x: rightEdge - Math.round(width),
-      y: indY + indHeight - 2,          // ★ ここも 2px 詰め
+      x: anchor.right - Math.round(width),
+      y: anchor.bottom - 2,
       width: Math.round(width),
       height: Math.round(height)
     });
@@ -204,24 +218,75 @@ function resizeOverlay(width, height) {
 /**
  * インジケーターをリサイズ（右端固定）
  */
-function resizeIndicator(width, height) {
-  if (!indicatorWindow) return;
-  const [x, y] = indicatorWindow.getPosition();
-  const [currentWidth] = indicatorWindow.getSize();
-  const rightEdge = x + currentWidth;
-  const nextWidth = Math.max(Math.round(width), 140);
-  const nextHeight = Math.max(Math.round(height), 24);
-  indicatorWindow.setBounds({
-    x: rightEdge - nextWidth,
-    y,
-    width: nextWidth,
-    height: nextHeight
-  });
+function indicatorAnchor(bounds) {
+  return {
+    right: bounds.x + barOffset.x + barSize.width,
+    bottom: bounds.y + barOffset.y + barSize.height
+  };
+}
 
-  if (overlayWindow) {
-    const [overlayWidth] = overlayWindow.getSize();
-    overlayWindow.setPosition(rightEdge - overlayWidth, y + nextHeight - 2);
+function followIndicator(bounds) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const { right, bottom } = indicatorAnchor(bounds);
+  const { x, y, width } = overlayWindow.getBounds();
+  if (x !== right - width || y !== bottom - 2) overlayWindow.setPosition(right - width, bottom - 2);
+}
+
+function setIndicatorShape(rectangles) {
+  const shape = JSON.stringify(rectangles);
+  if (shape === lastIndicatorShape) return;
+  indicatorWindow.setShape(rectangles);
+  lastIndicatorShape = shape;
+}
+
+function resizeIndicator(menuWidth, menuHeight, barWidth, barHeight) {
+  if (!indicatorWindow || ![menuWidth, menuHeight, barWidth, barHeight].every(Number.isFinite)) return;
+  const bounds = indicatorWindow.getBounds();
+  const { right, bottom } = indicatorAnchor(bounds);
+  const top = bottom - barSize.height;
+  const fixed = process.platform === 'win32' && typeof indicatorWindow.setShape === 'function';
+  const previousBarHeight = barSize.height;
+  barSize = { width: Math.min(314, Math.max(140, Math.round(barWidth))),
+    height: Math.min(80, Math.max(24, Math.round(barHeight))) };
+  const width = Math.max(barSize.width, fixed ? INDICATOR_PANEL_WIDTH : menuHeight > 0 ? Math.min(480, Math.round(menuWidth)) : 0);
+  const height = Math.min(480, Math.max(0, Math.round(menuHeight)));
+  const bar = { x: right - barSize.width, y: top, ...barSize };
+  const work = (screen.getDisplayMatching?.(bar) || screen.getPrimaryDisplay()).workArea;
+  const panel = { x: right - width, y: top - height, width, height };
+  if (height && panel.y < work.y) {
+    const overlay = overlayWindow?.getBounds();
+    const left = (overlay?.x ?? bar.x) - width;
+    if (fixed && left >= work.x) {
+      panel.x = left;
+      panel.y = Math.min(top, work.y + work.height - height);
+    } else if (fixed && right + width <= work.x + work.width) {
+      panel.x = right;
+      panel.y = Math.min(top, work.y + work.height - height);
+    } else {
+      panel.y = top + bar.height;
+      panel.height = Math.min(height, Math.max(0, work.y + work.height - panel.y));
+    }
   }
+  const x = Math.min(right - width, panel.x);
+  const y = Math.min(top, panel.y);
+  const next = { x, y, width: Math.max(right, panel.x + panel.width) - x,
+    height: Math.max(top + bar.height, panel.y + panel.height) - y };
+  barOffset = { x: bar.x - x, y: bar.y - y };
+  const menuOffset = { x: panel.x - x, y: panel.y - y };
+  lastIndicatorBounds = next;
+  if (Object.keys(next).some(key => next[key] !== bounds[key])) indicatorWindow.setBounds(next);
+  if (fixed) {
+    const rectangles = [{ ...barOffset, ...barSize }];
+    if (panel.height) rectangles.push({ ...menuOffset, width: panel.width, height: panel.height });
+    setIndicatorShape(rectangles);
+  }
+  if (previousBarHeight !== bar.height) followIndicator(next);
+  const [contentWidth, contentHeight] = indicatorWindow.getContentSize?.() ?? [next.width, next.height];
+  return {
+    width: contentWidth, height: contentHeight,
+    barRight: next.width - barOffset.x - barSize.width, barTop: barOffset.y,
+    menu: menuOffset, menuHeight: panel.height
+  };
 }
 
 /**
@@ -266,8 +331,8 @@ function openOverlay() {
     createOverlayWindow();
   }
 
-  reinforceTopMost(indicatorWindow);
   reinforceTopMost(overlayWindow);
+  reinforceTopMost(indicatorWindow);
 }
 
 /**
@@ -285,7 +350,19 @@ function closeOverlay() {
   }
 }
 
+function sendToIndicator(channel, ...args) {
+  if (indicatorWindow && !indicatorWindow.isDestroyed()) indicatorWindow.webContents.send(channel, ...args);
+}
+
+function sendToDisplay(channel, ...args) {
+  if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.webContents.send(channel, ...args);
+}
+
 module.exports = {
+  isIndicator: sender => sender === indicatorWindow?.webContents,
+  isDisplay: sender => sender === overlayWindow?.webContents,
+  sendToIndicator,
+  sendToDisplay,
   openOverlay,
   closeOverlay,
   setClickThrough,

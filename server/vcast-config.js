@@ -1,10 +1,13 @@
-const fs = require('fs').promises;
+const { atomicWriteJson, readJsonSafe, afterPrevious } = require('./json-store');
 
 class VcastConfig {
-  constructor(configPath) {
+  constructor(configPath, { enabledFromFeature } = {}) {
     this.configPath = configPath;
+    this.enabledFromFeature = enabledFromFeature;
     this.config = {
       avatarImage: '',
+      blink: { frames: [], interval: 4 },
+      mouth: { frames: [], duration: .3, source: 'mic' },
       animation: 'none',
       idleAnimation: 'none',
       animationSpeed: 1.0,
@@ -17,48 +20,43 @@ class VcastConfig {
       micDeviceId: 'default',
       size: 150,
       position: 'bottom-right',
-      enabled: false,
+      ...(enabledFromFeature ? {} : { enabled: false }),
       showPoints: true
     };
   }
 
   async initialize() {
-    try {
-      const data = await fs.readFile(this.configPath, 'utf8');
-      const loaded = JSON.parse(data);
-      if (loaded && typeof loaded === 'object') {
-        this.config = {
-          ...this.config,
-          ...loaded
-        };
-      }
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        await this.save();
-      } else {
-        console.error('[VcastConfig] 読み込み失敗:', error);
-      }
+    // ★ P1堅牢化: 破損JSONは退避してからデフォルトを作成する
+    const result = await readJsonSafe(this.configPath,
+      (loaded) => loaded && typeof loaded === 'object' && !Array.isArray(loaded));
+    if (result.corrupt) {
+      console.error('[VcastConfig] 設定が破損していたため退避しました（.corrupt-<時刻> を確認してください）');
     }
+    if (result.found) {
+      const { enabled, ...settings } = result.data;
+      this.legacyEnabled = enabled;
+      this.config = { ...this.config, ...(this.enabledFromFeature ? settings : result.data) };
+      return;
+    }
+    await this.save();
   }
 
   getAll() {
-    return { ...this.config };
+    return { ...this.config, enabled: this.enabledFromFeature?.() ?? this.config.enabled, voiceReaction: (!!this.config.micAnimation && this.config.micAnimation !== 'none') || !!this.config.mouth?.frames?.length };
   }
 
   async update(newConfig) {
-    this.config = {
-      ...this.config,
-      ...newConfig
-    };
+    const settings = { ...newConfig };
+    if (this.enabledFromFeature) delete settings.enabled;
+    this.config = { ...this.config, ...settings };
     await this.save();
   }
 
   async save() {
-    await fs.writeFile(
-      this.configPath,
-      JSON.stringify(this.config, null, 2),
-      'utf8'
-    );
+    // ★ P1堅牢化: アトミック保存（temp→rename）+ 同時保存の直列化
+    this._saveQueue = afterPrevious(this._saveQueue)
+      .then(() => atomicWriteJson(this.configPath, this.config));
+    return this._saveQueue;
   }
 }
 

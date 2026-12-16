@@ -360,31 +360,6 @@
 }
 
 /* セクション */
-.profile-container[data-skin="basic"] .section { 
-  margin-bottom: 16px; 
-  background: #fafbfc; 
-  border-radius: 8px; 
-  overflow: hidden; 
-}
-
-.profile-container[data-skin="basic"] .section-header { 
-  padding: 16px 20px; 
-  background: white; 
-  border-bottom: 1px solid #e9ecef; 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: center; 
-}
-
-.profile-container[data-skin="basic"] .section-title { 
-  font-size: 16px; 
-  font-weight: 700; 
-  color: #2d3748; 
-}
-
-.profile-container[data-skin="basic"] .section-content { 
-  padding: 18px; 
-}
 
 .profile-container[data-skin="basic"] textarea { 
   width: 100%; 
@@ -472,52 +447,6 @@
 }
 
 /* 機能コントロール */
-.profile-container[data-skin="basic"] .features-section { 
-  display: grid; 
-  grid-template-columns: repeat(2, 1fr); 
-  gap: 12px; 
-  padding: 18px; 
-}
-
-.profile-container[data-skin="basic"] .feature-toggle { 
-  display: flex; 
-  align-items: center; 
-  justify-content: space-between; 
-  padding: 14px 16px; 
-  background: white; 
-  border-radius: 8px; 
-}
-
-.profile-container[data-skin="basic"] .toggle-switch { 
-  width: 48px; 
-  height: 26px; 
-  background: #ced4da; 
-  border-radius: 13px; 
-  position: relative; 
-  cursor: pointer; 
-  transition: 0.3s; 
-}
-
-.profile-container[data-skin="basic"] .toggle-switch.active { 
-  background: #4a90e2; 
-}
-
-.profile-container[data-skin="basic"] .toggle-switch::after { 
-  content: ''; 
-  position: absolute; 
-  width: 22px; 
-  height: 22px; 
-  background: white; 
-  border-radius: 50%; 
-  top: 2px; 
-  left: 2px; 
-  transition: 0.3s; 
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
-}
-
-.profile-container[data-skin="basic"] .toggle-switch.active::after { 
-  transform: translateX(22px); 
-}
 
 /* 保存ボタン */
 .profile-container[data-skin="basic"] .save-btn-container { 
@@ -542,112 +471,8 @@
 }
 
 /* 招待リンク */
-.profile-container[data-skin="basic"] .invite-link-row { 
-  display: flex; 
-  gap: 8px; 
-}
-
-.profile-container[data-skin="basic"] .invite-link-input { 
-  flex: 1; 
-  padding: 12px 16px; 
-  background: white; 
-  border: 1px solid #e9ecef; 
-  border-radius: 6px; 
-  font-family: monospace; 
-  font-size: 13px; 
-  color: #495057; 
-  font-weight: 600; 
-}
-
-.profile-container[data-skin="basic"] .invite-link-copy { 
-  padding: 12px 20px; 
-  background: #6c757d; 
-  color: white; 
-  border: none; 
-  border-radius: 6px; 
-  cursor: pointer; 
-  font-weight: 600; 
-}
-
-.profile-container[data-skin="basic"] .invite-link-copy:hover { 
-  background: #5a6268; 
-}
-
-.profile-container[data-skin="basic"] .invite-link-note { 
-  font-size: 12px; 
-  color: #6c757d; 
-  margin-top: 8px; 
-}
 
 /* 接続BAN */
-.profile-container[data-skin="basic"] .ban-input-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.profile-container[data-skin="basic"] .ban-ip-input {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #d0d7de;
-  background: #fff;
-  font-size: 14px;
-}
-
-.profile-container[data-skin="basic"] .ban-add-btn {
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: none;
-  background: #ff6b6b;
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="basic"] .ban-add-btn:hover {
-  background: #ff4d4d;
-}
-
-.profile-container[data-skin="basic"] .ban-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.profile-container[data-skin="basic"] .ban-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #f7f7f7;
-  font-size: 14px;
-}
-
-.profile-container[data-skin="basic"] .ban-ip {
-  font-family: monospace;
-}
-
-.profile-container[data-skin="basic"] .ban-remove-btn {
-  border: none;
-  background: transparent;
-  color: #dc3545;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="basic"] .ban-remove-btn:hover {
-  text-decoration: underline;
-}
-
-.profile-container[data-skin="basic"] .ban-empty,
-.profile-container[data-skin="basic"] .ban-note {
-  font-size: 12px;
-  color: #6c757d;
-}
 
 /* フリーフォーム */
 .profile-container[data-skin="basic"] .free-form-item {

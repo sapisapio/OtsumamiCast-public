@@ -6,22 +6,16 @@ import { parseVideoId, logStatus } from './utils.js';
 // ===== 状態管理 =====
 export const state = {
   ws: null,
-  role: "viewer",
+  // アプリ（配信者専用）は最初から配信者。ブラウザで開いた参加画面はリスナー
+  role: window.electronAPI ? "host" : "viewer",
   FIXED_ROOM_ID: CONFIG.FIXED_ROOM_ID,
-  player: null,
-  viewerOffsetSec: CONFIG.DEFAULT_OFFSET,
-  lastSyncPayload: null,
-  syncInterval: null,
-  hosting: false,
-  // ★ キュー関連
-  queueEnabled: false,
-  videoQueue: []
+  hosting: false
 };
 
 // ===== エクスポート（後方互換性のため） =====
 export { parseVideoId, logStatus };
 
-// ===== グローバルアクセス用（compact.js などで使用） =====
+// ===== グローバルアクセス用 =====
 window.state = state;
 window.parseVideoId = parseVideoId;
 window.logStatus = logStatus;

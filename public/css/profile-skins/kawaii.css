@@ -348,34 +348,6 @@
   box-shadow: 0 4px 12px rgba(107, 182, 255, 0.3);
 }
 
-.profile-container[data-skin="kawaii"] .section { 
-  margin-bottom: 18px; 
-  background: white; 
-  border-radius: 16px; 
-  overflow: hidden; 
-  border: 2px solid #d0ebff; 
-  box-shadow: 0 2px 8px rgba(107, 182, 255, 0.1);
-}
-
-.profile-container[data-skin="kawaii"] .section-header { 
-  padding: 14px 18px; 
-  background: linear-gradient(135deg, #e0f4ff 0%, #d0ebff 100%); 
-  border-bottom: 2px dashed #6bb6ff; 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: center; 
-}
-
-.profile-container[data-skin="kawaii"] .section-title { 
-  font-size: 16px; 
-  font-weight: 700; 
-  color: #1a73e8; 
-}
-
-.profile-container[data-skin="kawaii"] .section-content { 
-  padding: 18px; 
-}
-
 .profile-container[data-skin="kawaii"] textarea { 
   width: 100%; 
   min-height: 100px; 
@@ -476,58 +448,6 @@
   white-space: pre-wrap;
 }
 
-.profile-container[data-skin="kawaii"] .features-section { 
-  display: grid; 
-  grid-template-columns: repeat(2, 1fr); 
-  gap: 12px; 
-  padding: 18px; 
-}
-
-.profile-container[data-skin="kawaii"] .feature-toggle { 
-  display: flex; 
-  align-items: center; 
-  justify-content: space-between; 
-  padding: 14px 16px; 
-  background: white; 
-  border-radius: 12px; 
-  border: 2px solid #a6d8ff; 
-  font-weight: 600;
-  color: #1a73e8;
-}
-
-.profile-container[data-skin="kawaii"] .toggle-switch { 
-  width: 52px; 
-  height: 28px; 
-  background: #e0e0e0; 
-  border-radius: 14px; 
-  position: relative; 
-  cursor: pointer; 
-  transition: 0.3s; 
-  border: 2px solid #ccc;
-}
-
-.profile-container[data-skin="kawaii"] .toggle-switch.active { 
-  background: linear-gradient(135deg, #6bb6ff 0%, #3399ff 100%); 
-  border-color: #3399ff;
-}
-
-.profile-container[data-skin="kawaii"] .toggle-switch::after { 
-  content: ''; 
-  position: absolute; 
-  width: 22px; 
-  height: 22px; 
-  background: white; 
-  border-radius: 50%; 
-  top: 1px; 
-  left: 1px; 
-  transition: 0.3s; 
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
-}
-
-.profile-container[data-skin="kawaii"] .toggle-switch.active::after { 
-  transform: translateX(24px); 
-}
-
 .profile-container[data-skin="kawaii"] .save-btn-container {
   text-align: center;
   margin: 24px 0;
@@ -552,115 +472,7 @@
   box-shadow: 0 6px 20px rgba(107, 182, 255, 0.5);
 }
 
-.profile-container[data-skin="kawaii"] .invite-link-row {
-  display: flex;
-  gap: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 2px solid #6bb6ff;
-}
-
-.profile-container[data-skin="kawaii"] .invite-link-input {
-  flex: 1;
-  padding: 14px 16px;
-  background: white;
-  border: none;
-  font-family: monospace;
-  font-size: 13px;
-  color: #1a73e8;
-  font-weight: 600;
-}
-
-.profile-container[data-skin="kawaii"] .invite-link-copy {
-  padding: 14px 24px;
-  background: linear-gradient(135deg, #6bb6ff 0%, #3399ff 100%);
-  color: white;
-  border: none;
-  cursor: pointer;
-  font-weight: 700;
-  transition: all 0.2s;
-}
-
-.profile-container[data-skin="kawaii"] .invite-link-copy:hover {
-  background: linear-gradient(135deg, #5aa5ef 0%, #2288ee 100%);
-}
-
-.profile-container[data-skin="kawaii"] .invite-link-note {
-  font-size: 12px;
-  color: #6c757d;
-  margin-top: 8px;
-  text-align: center;
-}
-
 /* 接続BAN */
-.profile-container[data-skin="kawaii"] .ban-input-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.profile-container[data-skin="kawaii"] .ban-ip-input {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #f3b6c6;
-  background: #fff;
-  font-size: 14px;
-}
-
-.profile-container[data-skin="kawaii"] .ban-add-btn {
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: none;
-  background: #ff8fb1;
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="kawaii"] .ban-add-btn:hover {
-  background: #ff6c9a;
-}
-
-.profile-container[data-skin="kawaii"] .ban-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.profile-container[data-skin="kawaii"] .ban-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #fff5f7;
-  font-size: 14px;
-}
-
-.profile-container[data-skin="kawaii"] .ban-ip {
-  font-family: monospace;
-}
-
-.profile-container[data-skin="kawaii"] .ban-remove-btn {
-  border: none;
-  background: transparent;
-  color: #e34a72;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="kawaii"] .ban-remove-btn:hover {
-  text-decoration: underline;
-}
-
-.profile-container[data-skin="kawaii"] .ban-empty,
-.profile-container[data-skin="kawaii"] .ban-note {
-  font-size: 12px;
-  color: #6c757d;
-}
 
 /* フリーフォーム */
 .profile-container[data-skin="kawaii"] .free-form-item {

@@ -1,6 +1,6 @@
 {
   "name": "otsumamicast",
-  "version": "0.2.8",
+  "version": "0.3.0",
   "description": "YouTube同期視聴デスクトップアプリ - PeerCast配信者向けツール",
   "main": "electron-main.js",
   "author": "sapisapio",
@@ -11,10 +11,14 @@
     "dev": "electron .",
     "start": "electron .",
     "build": "electron-builder",
-    "build:win": "electron-builder --win",
+    "build:win": "electron-builder --win --dir && node scripts/make-zip.cjs",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
-    "test": "node --test tests/*.test.cjs"
+    "pretest": "node -e \"require('electron')\"",
+    "test": "node --test tests/*.test.cjs",
+    "build:zip": "electron-builder --win --dir && node scripts/make-zip.cjs",
+    "pretest:single-process": "node -e \"require('electron')\"",
+    "test:single-process": "node --test --test-isolation=none tests/*.test.cjs"
   },
   "keywords": [
     "youtube",
@@ -24,14 +28,16 @@
     "desktop"
   ],
   "dependencies": {
-    "express": "^4.18.2",
-    "nat-upnp": "^1.1.1",
-    "sharp": "^0.34.5",
-    "ws": "^8.14.2"
+    "express": "4.22.3",
+    "mqtt": "5.15.1",
+    "qrcode": "1.5.4",
+    "sharp": "0.35.5",
+    "ws": "8.23.1"
   },
   "devDependencies": {
-    "electron": "^39.1.1",
-    "electron-builder": "^23.6.0"
+    "7zip-bin": "5.2.0",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "com.otsumamicast.app",
@@ -41,11 +47,17 @@
       "electron-main.js",
       "preload.js",
       "preload-overlay.js",
+      "preload-stream.js",
+      "preload-media.js",
+      "preload-stamp-monitor.js",
       "server/**/*",
       "public/**/*",
       "config/**/*",
       "ipc/**/*",
+      "bbs/**/*",
+      "tts/**/*",
       "windows/**/*",
+      "migration/**/*",
       "!server/data/**",
       "!public/*-config.json",
       "!public/stamps/**",
@@ -53,32 +65,12 @@
       "!public/images/vcast-avatar*",
       "!public/images/ohinerimaki-qr*"
     ],
-    "extraResources": [
-      {
-        "from": "ffmpeg-bin/",
-        "to": "app/ffmpeg-bin",
-        "filter": [
-          "**/*"
-        ]
-      }
-    ],
     "directories": {
       "output": "dist"
     },
     "win": {
-      "target": "nsis",
+      "target": "dir",
       "icon": "public/icon.ico"
-    },
-    "nsis": {
-      "installerIcon": "public/icon.ico",
-      "uninstallerIcon": "public/icon.ico",
-      "oneClick": false,
-      "perMachine": false,
-      "allowElevation": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "おつまみキャスト"
     },
     "mac": {
       "target": "dmg",
@@ -87,6 +79,23 @@
     "linux": {
       "target": "AppImage",
       "icon": "public/icon.png"
+    },
+    "extraFiles": [
+      {
+        "from": "build-extra",
+        "to": ".",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "afterPack": "scripts/after-pack.cjs"
+  },
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.10": "11.0.10",
+    "electron-builder": {
+      "cross-spawn": "7.1.2",
+      "tar": "8.1.3"
     }
   }
 }

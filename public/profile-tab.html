@@ -5,7 +5,7 @@
   /* ===== プロフィールタブ共通スタイル ===== */
   /* スキン固有のスタイルは /css/profile-skins/*.css に分離 */
   
-  /* 全テーマ（ダーク・グリッチ・ビビッド）を完全無効化 */
+  /* プロフィールの紙面はアプリの外枠とは別の配色にする。 */
   body.dark-mode #tab-profile,
   body.theme-glitch #tab-profile,
   body.theme-vivid #tab-profile {
@@ -13,44 +13,9 @@
     color: #2d3748 !important;
   }
   
-  body.dark-mode #tab-profile *,
-  body.theme-glitch #tab-profile *,
-  body.theme-vivid #tab-profile * {
-    background-image: none !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-    backdrop-filter: none !important;
-  }
-  
-  body.dark-mode #tab-profile input,
-  body.dark-mode #tab-profile textarea,
-  body.dark-mode #tab-profile select,
-  body.theme-glitch #tab-profile input,
-  body.theme-glitch #tab-profile textarea,
-  body.theme-glitch #tab-profile select,
-  body.theme-vivid #tab-profile input,
-  body.theme-vivid #tab-profile textarea,
-  body.theme-vivid #tab-profile select {
-    background: white !important;
-    color: #2d3748 !important;
-    border: 1px solid #ced4da !important;
-  }
-  
-  body.dark-mode #tab-profile .btn,
-  body.theme-glitch #tab-profile .btn,
-  body.theme-vivid #tab-profile .btn {
-    background: #4a90e2 !important;
-    color: white !important;
-  }
-
-  body.dark-mode #tab-profile .toggle-switch:not(.active),
-  body.theme-glitch #tab-profile .toggle-switch:not(.active),
-  body.theme-vivid #tab-profile .toggle-switch:not(.active) {
-    background: #e0e0e0 !important;
-    border: 1px solid #cfd4da !important;
-  }
-  
   #tab-profile .profile-container { 
+    color: #2d3748;
+    color-scheme: light;
     max-width: 900px; 
     margin: 0 auto; 
     background: white !important; 
@@ -89,6 +54,8 @@
   /* ===== ホスト/リスナーモード切り替え ===== */
   #tab-profile.viewer-mode .host-only { display: none !important; }
   #tab-profile.host-mode .viewer-only { display: none !important; }
+  /* リスナーには入力例（「例：RPG、ラーメン」など）を見せない */
+  #tab-profile.viewer-mode :is(input, textarea)::placeholder { color: transparent; }
   
   /* リスナー接続前プレースホルダー */
   #tab-profile.viewer-mode.viewer-disconnected .profile-content { display: none; }
@@ -245,6 +212,17 @@
   .link-modal-btn-save:hover {
     background: #357abd;
   }
+
+  /* 幅の狭い画面（スマホ）：写真を上に、項目を1列にして、右へはみ出さないようにする */
+  @media (max-width: 600px) {
+    #tab-profile .profile-card { grid-template-columns: minmax(0, 1fr); }
+    #tab-profile .photo-area { order: -1; display: flex; justify-content: center; }
+    #tab-profile .info-grid { grid-template-columns: minmax(0, 1fr); }
+    #tab-profile .profile-info,
+    #tab-profile .name-item,
+    #tab-profile .info-item,
+    #tab-profile .profile-card input { min-width: 0; }
+  }
 </style>
 
 <div class="profile-container" data-skin="basic">
@@ -264,11 +242,8 @@
       <!-- リスナー未接続時のプレースホルダー -->
       <div class="viewer-placeholder viewer-only">
         <div class="viewer-placeholder-icon">📋</div>
-        <div class="viewer-placeholder-title">配信者に接続してください</div>
-        <div class="viewer-placeholder-text">
-          配信者に接続すると、プロフィールが表示されます<br>
-          接続するまでお待ちください
-        </div>
+        <div class="viewer-placeholder-title">配信者につながるのを待っています</div>
+        <div class="viewer-placeholder-text">つながると、プロフィールが表示されます</div>
       </div>
       
       <!-- プロフィールコンテンツ（ホスト常時表示、リスナー接続後のみ表示） -->
@@ -338,60 +313,6 @@
           <button class="add-form-btn" id="addFreeFormBtn">+ 項目を追加</button>
         </div>
         
-        <!-- 機能設定（ホスト専用） -->
-        <div class="section host-only">
-          <div class="section-header">
-            <span class="section-title">⚙️ 機能設定</span>
-          </div>
-          <div class="features-section">
-            <div class="feature-toggle">
-              <span>おつまみ</span>
-              <div class="toggle-switch active" id="toggleOtsumami" data-feature="otsumami"></div>
-            </div>
-            <div class="feature-toggle">
-              <span>スタンプ</span>
-              <div class="toggle-switch active" id="toggleStamps" data-feature="stamps"></div>
-            </div>
-            <div class="feature-toggle">
-              <span>おひねり撒き</span>
-              <div class="toggle-switch" id="toggleOhinerimaki" data-feature="ohinerimaki"></div>
-            </div>
-            <div class="feature-toggle">
-              <span>Vcast</span>
-              <div class="toggle-switch" id="toggleVcast" data-feature="vcast"></div>
-            </div>
-          </div>
-        </div>
-        
-        
-        <!-- 招待リンク（ホスト専用） -->
-        <div class="section host-only">
-          <div class="section-header">
-            <span class="section-title">🌐 招待リンク</span>
-          </div>
-          <div class="section-content">
-            <div class="invite-link-row">
-              <input class="invite-link-input" id="inviteLinkInput" type="text" readonly>
-              <button class="invite-link-copy" id="inviteLinkCopyBtn">コピー</button>
-            </div>
-            <div class="invite-link-note">ボタンひとつで「グローバルIP:ポート」をクリップボードにコピーします。</div>
-          </div>
-        </div>
-
-        <!-- 接続BAN（ホスト専用） -->
-        <div class="section host-only">
-          <div class="section-header">
-            <span class="section-title">🚫 接続BAN</span>
-          </div>
-          <div class="section-content">
-            <div class="ban-input-row">
-              <input class="ban-ip-input" id="banIpInput" type="text" placeholder="例: 203.0.113.10">
-              <button class="ban-add-btn" id="banIpAddBtn">追加</button>
-            </div>
-            <div class="ban-list" id="banList"></div>
-            <div class="ban-note">BANしたIPからの接続は拒否されます。</div>
-          </div>
-        </div>
       </div>
     </div>
   </div>

@@ -9,8 +9,11 @@
 
 const path = require('path');
 
-// userData パスを取得（Electron から渡される）
+// userData パスを取得（Electron から渡される）。ZIP 版では exe の横の settings
 const USER_DATA_DIR = process.env.OTS_USER_DATA;
+// ZIP 版：exe のあるフォルダ。スタンプと画像は、その直下の stamps・images に置く
+// （設定ファイルだけ settings にまとめる）。無いときは従来どおり USER_DATA_DIR の中
+const DATA_ROOT = process.env.OTS_DATA_ROOT;
 
 // パッケージ版かどうか判定
 const isPackaged = USER_DATA_DIR !== undefined;
@@ -28,7 +31,7 @@ const CONFIG = {
     // ★ パッケージ版: userData/stamps
     // ★ 開発版: public/stamps
     STAMP_DIR: isPackaged
-      ? path.join(USER_DATA_DIR, 'stamps')
+      ? path.join(DATA_ROOT || USER_DATA_DIR, 'stamps')
       : path.join(__dirname, '..', 'public', 'stamps'),
     
     // スタンプメタデータファイル
@@ -91,7 +94,7 @@ const CONFIG = {
     // ★ パッケージ版: userData/images
     // ★ 開発版: public/images
     IMAGE_DIR: isPackaged
-      ? path.join(USER_DATA_DIR, 'images')
+      ? path.join(DATA_ROOT || USER_DATA_DIR, 'images')
       : path.join(__dirname, '..', 'public', 'images'),
 
     // 画像公開パス
@@ -141,13 +144,8 @@ const CONFIG = {
   },
 
   // ===== WebSocket設定 =====
-  WEBSOCKET: {
-    // ハートビート間隔（ミリ秒）
-    HEARTBEAT_INTERVAL: 30000,
-    
-    // ハートビートタイムアウト（ミリ秒）
-    HEARTBEAT_TIMEOUT: 60000
-  },
+  // （ハートビート間隔設定は対応実装が無い dead code のため削除済み。
+  //  ws の切断検知は OS レベルの close イベントに依存）
 
   // ===== API設定 =====
   API: {

@@ -247,35 +247,6 @@
   background: #f0f0f0;
 }
 
-.profile-container[data-skin="resume"] .section {
-  margin-bottom: 20px;
-  background: transparent;
-  border-radius: 0;
-  overflow: visible;
-}
-
-.profile-container[data-skin="resume"] .section-header {
-  padding: 8px 12px;
-  background: #000;
-  color: white;
-  border: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.profile-container[data-skin="resume"] .section-title { 
-  font-size: 16px; 
-  font-weight: bold; 
-  letter-spacing: 2px; 
-  color: white;
-}
-
-.profile-container[data-skin="resume"] .section-content {
-  padding: 0;
-}
-
 .profile-container[data-skin="resume"] textarea { 
   width: 100%; 
   min-height: 80px; 
@@ -364,47 +335,6 @@
   font-family: "MS Gothic", monospace;
 }
 
-.profile-container[data-skin="resume"] .features-section { 
-  display: grid; 
-  grid-template-columns: repeat(2, 1fr); 
-  gap: 12px; 
-  padding: 0;
-}
-
-.profile-container[data-skin="resume"] .feature-toggle { 
-  display: flex; 
-  align-items: center; 
-  gap: 10px; 
-  padding: 12px; 
-  border: 1px solid #000; 
-  background: white;
-}
-
-.profile-container[data-skin="resume"] .feature-toggle input { 
-  width: 20px; 
-  height: 20px; 
-}
-
-.profile-container[data-skin="resume"] .toggle-switch {
-  width: 20px;
-  height: 20px;
-  border: 1px solid #000;
-  background: white;
-  cursor: pointer;
-  position: relative;
-}
-
-.profile-container[data-skin="resume"] .toggle-switch.active::after {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 14px;
-  color: #000;
-  font-weight: bold;
-}
-
 .profile-container[data-skin="resume"] .save-btn-container {
   text-align: center;
   margin: 30px 0 20px;
@@ -425,111 +355,7 @@
   background: #333;
 }
 
-.profile-container[data-skin="resume"] .invite-link-row { 
-  display: flex; 
-  gap: 0; 
-}
-
-.profile-container[data-skin="resume"] .invite-link-input { 
-  flex: 1; 
-  padding: 12px; 
-  border: 1px solid #000; 
-  font-family: monospace; 
-  font-weight: bold; 
-  background: white;
-  font-size: 13px;
-  color: #000;
-}
-
-.profile-container[data-skin="resume"] .invite-link-copy { 
-  padding: 12px 24px; 
-  background: #000; 
-  color: white; 
-  border: none; 
-  cursor: pointer; 
-  font-weight: bold;
-}
-
-.profile-container[data-skin="resume"] .invite-link-copy:hover {
-  background: #333;
-}
-
-.profile-container[data-skin="resume"] .invite-link-note {
-  font-size: 11px;
-  color: #666;
-  margin-top: 8px;
-}
-
 /* 接続BAN */
-.profile-container[data-skin="resume"] .ban-input-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.profile-container[data-skin="resume"] .ban-ip-input {
-  flex: 1;
-  padding: 6px 8px;
-  border-radius: 4px;
-  border: 1px solid #999;
-  background: #fff;
-  font-size: 13px;
-}
-
-.profile-container[data-skin="resume"] .ban-add-btn {
-  padding: 6px 10px;
-  border-radius: 4px;
-  border: none;
-  background: #333;
-  color: #fff;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="resume"] .ban-add-btn:hover {
-  background: #111;
-}
-
-.profile-container[data-skin="resume"] .ban-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.profile-container[data-skin="resume"] .ban-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background: #fafafa;
-  font-size: 13px;
-}
-
-.profile-container[data-skin="resume"] .ban-ip {
-  font-family: monospace;
-}
-
-.profile-container[data-skin="resume"] .ban-remove-btn {
-  border: none;
-  background: transparent;
-  color: #c00;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.profile-container[data-skin="resume"] .ban-remove-btn:hover {
-  text-decoration: underline;
-}
-
-.profile-container[data-skin="resume"] .ban-empty,
-.profile-container[data-skin="resume"] .ban-note {
-  font-size: 11px;
-  color: #666;
-}
 
 /* 印鑑風デザイン */
 .profile-container[data-skin="resume"] .seal { 

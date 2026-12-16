@@ -52,9 +52,6 @@
 }
 
 /* ★ コンパクトモード時は role-selector を非表示 */
-body.minimum-mode .custom-titlebar .role-selector {
-  display: none !important;
-}
 
 .role-btn {
   padding: 6px 16px;
@@ -100,9 +97,6 @@ body.minimum-mode .custom-titlebar .role-selector {
 }
 
 /* ★ コンパクトモード時は theme-toggle-btn を非表示 */
-body.minimum-mode .custom-titlebar .theme-toggle-btn {
-  display: none !important;
-}
 
 .theme-toggle-btn:hover {
   background: rgba(0, 0, 0, 0.05);
@@ -140,4 +134,64 @@ body.minimum-mode .custom-titlebar .theme-toggle-btn {
 /* body の padding-top 調整（タイトルバー分） */
 body {
   padding-top: 48px;
+}
+
+/* ===== 縦長・狭い窓（レスビューワと並べて横に置くとき） ===== */
+/* ロゴだけを縮め、ボタンは潰さず1行に保つ */
+.custom-titlebar {
+  gap: 8px;
+}
+
+.title-left,
+.title-logo {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.title-left {
+  flex: 0 1 auto;
+}
+
+.title-logo img {
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.role-selector,
+.title-right,
+.window-controls {
+  flex: none;
+}
+
+.role-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .custom-titlebar {
+    padding: 0 0 0 8px;
+    gap: 6px;
+  }
+
+  .title-logo img {
+    height: 24px;
+  }
+
+  .role-selector {
+    gap: 4px;
+  }
+
+  .role-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .theme-toggle-btn {
+    width: 28px;
+  }
+
+  .window-controls button {
+    width: 36px;
+  }
 }

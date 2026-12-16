@@ -1,0 +1,959 @@
+/* ===== レスビューワ（メイン画面の上下分割） ===== */
+
+/* 分割中は画面全体を固定し、レス欄とタブ側がそれぞれスクロールする */
+body.res-split {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+body.res-split #workArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.res-split.res-bottom #workArea {
+  flex-direction: column-reverse;
+}
+
+body.res-split #tabArea {
+  flex: 1 1 0;
+  min-height: 42px;
+  overflow: auto;
+}
+
+.res-viewer {
+  --rv-bg: #f8fafc;
+  --rv-fg: #243247;
+  --rv-line: #d3dce7;
+  --rv-meta: #66758b;
+  --rv-head: #eef1f5;
+  --rv-link: #2877b7;
+  --rv-current: #fff1b8;
+  --rv-current-edge: #deb234;
+  flex: 0 0 var(--rv-basis, 45%);
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--rv-bg);
+  color: var(--rv-fg);
+  position: relative;
+}
+
+.res-viewer[hidden],
+.res-splitter[hidden] {
+  display: none;
+}
+
+body.dark-mode .res-viewer {
+  --rv-bg: #171d26;
+  --rv-fg: #edf1f7;
+  --rv-line: #323c4b;
+  --rv-meta: #a8b7ca;
+  --rv-head: #232b36;
+  --rv-link: #82bbfa;
+  --rv-current: #4a3f16;
+  --rv-current-edge: #c9a227;
+}
+
+.res-viewer.collapsed {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.res-viewer.collapsed .rv-url,
+.res-viewer.collapsed .rv-list,
+.res-viewer.collapsed .rv-foot {
+  display: none;
+}
+
+/* タブ側を畳んだときはレス欄が残りを使う */
+body.res-tabs-collapsed .res-viewer {
+  flex: 1 1 auto;
+}
+
+body.res-split.res-tabs-collapsed #tabArea {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.res-tabs-collapsed #tabArea .content {
+  display: none;
+}
+
+.res-splitter {
+  flex: 0 0 6px;
+  cursor: row-resize;
+  background: #d0d0d0;
+  position: relative;
+  touch-action: none;
+}
+
+.res-splitter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 36px;
+  height: 2px;
+  margin-left: -18px;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, .35);
+}
+
+.res-splitter:hover,
+.res-splitter.dragging {
+  background: #9fb3c8;
+}
+
+body.dark-mode .res-splitter {
+  background: #333;
+}
+
+/* 見出し行 */
+.rv-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  background: var(--rv-head);
+  border-bottom: 1px solid var(--rv-line);
+  min-width: 0;
+  user-select: none;
+}
+
+.rv-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rv-count {
+  flex: none;
+  font-size: 12px;
+  color: var(--rv-meta);
+}
+
+.rv-tools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+
+.rv-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rv-btn:hover {
+  background: rgba(0, 0, 0, .08);
+}
+
+body.dark-mode .rv-btn:hover {
+  background: rgba(255, 255, 255, .1);
+}
+
+.rv-btn.on {
+  background: #2f80d1;
+  border-color: #2f80d1;
+  color: #fff;
+}
+
+.rv-collapse i {
+  transition: transform .15s;
+}
+
+.res-viewer.collapsed .rv-collapse i {
+  transform: rotate(-90deg);
+}
+
+/* URL 行 */
+.rv-url {
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--rv-line);
+}
+
+.rv-url input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid var(--rv-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+.rv-url button {
+  flex: none;
+}
+
+/* レス一覧（色分けは PeerCast のコメントビューア風） */
+.rv-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-family: 'MS PGothic', sans-serif;
+  font-size: var(--rv-font, 12px);
+  line-height: 1.55;
+  outline: none;
+}
+
+.rv-list .comment {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--rv-line);
+  overflow-wrap: anywhere;
+  cursor: text;
+  user-select: text;
+}
+
+.rv-list button.number {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rv-list button.number:focus-visible {
+  outline: 2px solid #2f80d1;
+  outline-offset: 2px;
+}
+
+.rv-list.no-lines .comment {
+  border-bottom-color: transparent;
+}
+
+.rv-list .meta {
+  color: var(--rv-meta);
+}
+
+.rv-list .field {
+  display: none;
+  margin-right: 7px;
+}
+
+.rv-list.show-number .number,
+.rv-list.show-name .author,
+.rv-list.show-date .date,
+.rv-list.show-time .time,
+.rv-list.show-id .identity {
+  display: inline;
+}
+
+.rv-list.no-fields .meta {
+  display: none;
+}
+
+.rv-list .body {
+  white-space: pre-wrap;
+}
+
+.rv-list.one-line .comment {
+  display: flex;
+  align-items: baseline;
+}
+
+.rv-list.one-line .meta {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rv-list.one-line .body {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.rv-list.two-line .meta {
+  display: block;
+  line-height: 1.4;
+  margin: 0 -8px 2px;
+  padding: 1px 8px;
+  background: rgba(0, 0, 0, .12);
+}
+
+.rv-list.two-line.no-fields .meta {
+  display: none;
+}
+
+body.dark-mode .rv-list.two-line .meta {
+  background: rgba(255, 255, 255, .1);
+}
+
+.rv-list.two-line .body {
+  display: block;
+  padding-left: 1.2em;
+}
+
+.rv-list a {
+  color: var(--rv-link);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rv-list a:hover {
+  text-decoration: underline;
+}
+
+.rv-list .number { color: #0000ff; text-decoration: underline; }
+.rv-list .number.ref1 { color: #800080; }
+.rv-list .number.ref3 { color: #ff0000; }
+.rv-list .author { color: #008000; }
+.rv-list .author.mail { color: #0000ff; }
+.rv-list .author.sage { color: #800080; }
+.rv-list .date,
+.rv-list .time { color: #800080; }
+.rv-list .identity { color: #000; }
+.rv-list .identity.id2 { color: #0000ff; }
+.rv-list .identity.id5 { color: #ff0000; }
+
+body.dark-mode .rv-list .number { color: #7aa7ff; }
+body.dark-mode .rv-list .number.ref1 { color: #d69cff; }
+body.dark-mode .rv-list .number.ref3 { color: #ff7070; }
+body.dark-mode .rv-list .author { color: #6fd27d; }
+body.dark-mode .rv-list .author.mail { color: #7aa7ff; }
+body.dark-mode .rv-list .author.sage { color: #d69cff; }
+body.dark-mode .rv-list .date,
+body.dark-mode .rv-list .time { color: #d69cff; }
+body.dark-mode .rv-list .identity { color: #edf1f7; }
+body.dark-mode .rv-list .identity.id2 { color: #7aa7ff; }
+body.dark-mode .rv-list .identity.id5 { color: #ff7070; }
+
+.rv-list .comment.current {
+  background: var(--rv-current);
+  box-shadow: inset 3px 0 0 var(--rv-current-edge);
+}
+
+.rv-list .comment.flash {
+  animation: rv-flash 1.2s ease-out;
+}
+
+@keyframes rv-flash {
+  from { background: rgba(47, 128, 209, .35); }
+  to { background: transparent; }
+}
+
+.rv-list .deleted .body {
+  color: var(--rv-meta);
+}
+
+.rv-empty {
+  padding: 16px 12px;
+  color: var(--rv-meta);
+  font-family: 'Segoe UI', 'Yu Gothic UI', sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* スレッド一覧 */
+.rv-thread {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rv-line);
+  cursor: pointer;
+}
+
+.rv-thread:hover {
+  background: rgba(47, 128, 209, .12);
+}
+
+.rv-thread .rv-thread-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rv-thread .rv-thread-count {
+  flex: none;
+  color: var(--rv-meta);
+}
+
+/* 下端の状態表示 */
+.rv-foot {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--rv-meta);
+  border-top: 1px solid var(--rv-line);
+  background: var(--rv-head);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rv-status.error {
+  color: #d33;
+}
+
+/* アンカーのポップアップ */
+.rv-popup {
+  position: fixed;
+  z-index: 10001;
+  max-width: min(560px, calc(100vw - 24px));
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--rv-bg);
+  color: var(--rv-fg);
+  border: 1px solid var(--rv-line);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+  font-size: var(--rv-font, 12px);
+}
+
+.rv-popup .comment {
+  cursor: default;
+}
+
+/* 表示設定メニュー */
+.rv-menu {
+  position: fixed;
+  z-index: 10002;
+  min-width: 200px;
+  overflow-y: auto;
+  padding: 6px 0;
+  background: var(--rv-bg);
+  color: var(--rv-fg);
+  border: 1px solid var(--rv-line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+  font-size: 13px;
+}
+
+.rv-menu[hidden] {
+  display: none;
+}
+
+.rv-menu label,
+.rv-menu .rv-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+
+.rv-menu .rv-menu-row {
+  cursor: default;
+}
+
+.rv-menu hr {
+  border: 0;
+  border-top: 1px solid var(--rv-line);
+  margin: 4px 0;
+}
+
+.rv-menu-title {
+  padding: 2px 12px;
+  font-size: 11px;
+  color: var(--rv-meta);
+}
+
+/* タブ行の右端：レス欄を閉じたあとに出し直すボタン */
+.tabs .rv-tabs-toggle {
+  margin-left: auto;
+  align-self: center;
+  border: 1px solid #c0c0c0;
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tabs .rv-tabs-toggle.on {
+  background: #525252;
+  border-color: #525252;
+  color: #fff;
+}
+
+body.dark-mode .tabs .rv-tabs-toggle {
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .2);
+  color: #eee;
+}
+
+/* 縦長の窓でも接続ラインやタブがはみ出さないようにする */
+body.res-split .tabs {
+  flex-wrap: wrap;
+  padding: 0 8px;
+}
+
+body.res-split .tab {
+  padding: 8px 12px;
+}
+
+body.res-split .connection-line {
+  padding: 8px 12px;
+}
+
+body.res-split .connection-row {
+  gap: 8px;
+}
+
+body.res-split .connection-row > [style*="margin-left: auto"] {
+  margin-left: 0 !important;
+}
+
+body.res-split .content {
+  padding: 12px;
+}
+
+/* 各タブの「適用」ボタンは窓に固定せず、タブ側の下端に留める（レス欄に重ねない） */
+body.res-split #tabArea .fixed-save-btn {
+  position: sticky !important;
+  bottom: 12px !important;
+  right: auto !important;
+  display: block;
+  width: fit-content;
+  margin: 12px 0 0 auto;
+  z-index: 5;
+}
+
+/* 読み上げの操作行 */
+.rv-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--rv-line);
+}
+
+.rv-select {
+  max-width: 100%;
+  padding: 2px 4px;
+  font-size: 12px;
+  border: 1px solid var(--rv-line);
+  border-radius: 4px;
+  background: var(--rv-bg);
+  color: inherit;
+}
+
+.rv-voice {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.rv-volume {
+  flex: 0 1 80px;
+  min-width: 50px;
+}
+
+.rv-play .rv-tools {
+  margin-left: auto;
+}
+
+.res-viewer.collapsed .rv-play {
+  display: none;
+}
+
+.rv-unread {
+  color: #c25e00;
+  font-weight: 600;
+}
+
+/* 読み上げの設定（レス欄に重ねて出す） */
+.rv-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--rv-bg);
+  color: var(--rv-fg);
+}
+
+.rv-panel[hidden] {
+  display: none;
+}
+
+.rv-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: var(--rv-head);
+  border-bottom: 1px solid var(--rv-line);
+}
+
+.rv-panel-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  font-size: 13px;
+}
+
+.rv-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.rv-field-label {
+  flex: 0 0 9em;
+  color: var(--rv-meta);
+}
+
+.rv-field input[type="number"] {
+  width: 6em;
+}
+
+.rv-field input[type="text"] {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+
+.rv-field input,
+.rv-field select,
+.rv-field textarea {
+  padding: 2px 4px;
+  border: 1px solid var(--rv-line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.rv-field select option {
+  background: var(--rv-bg);
+}
+
+.rv-check .rv-field-label {
+  display: none;
+}
+
+.rv-block {
+  display: block;
+}
+
+.rv-block .rv-field-label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.rv-block textarea {
+  display: block;
+  width: 100%;
+  font-family: Consolas, 'MS Gothic', monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.rv-hint {
+  font-size: 11px;
+  color: var(--rv-meta);
+}
+
+.rv-panel-body > .btn {
+  margin: -2px 0 10px;
+}
+
+/* jpnkn Fast */
+.rv-fast {
+  flex: none;
+}
+
+.rv-fast[hidden] {
+  display: none;
+}
+
+.rv-fast-state:empty {
+  display: none;
+}
+
+.rv-fast-state.on {
+  color: #1a8f3c;
+  font-weight: 600;
+}
+
+body.dark-mode .rv-fast-state.on {
+  color: #5fd38a;
+}
+
+.rv-list .source-thread {
+  margin-right: 6px;
+  font-size: .85em;
+  display: inline-block;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* 配信向けの窓の設定 */
+.rv-section {
+  margin: 14px 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--rv-line);
+  font-weight: 700;
+}
+
+.rv-section:first-of-type {
+  margin-top: 8px;
+}
+
+.rv-section-hint {
+  margin-bottom: 6px;
+}
+
+.rv-window-toggle {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--rv-line);
+}
+
+.rv-field input[type="color"] {
+  width: 44px;
+  height: 24px;
+  padding: 0 2px;
+}
+
+.rv-field input[type="time"],
+.rv-field select {
+  min-width: 0;
+}
+
+.rv-hotkey {
+  width: 12em;
+  cursor: pointer;
+}
+
+.rv-hotkey:focus {
+  outline: 2px solid #2f80d1;
+}
+
+/* テロップ・コメントの窓の出し入れ */
+.rv-play .rv-window-buttons {
+  margin-left: 0;
+}
+
+/* スレッド一覧の上のボタン */
+.rv-thread-tools {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rv-line);
+  font-family: 'Segoe UI', 'Yu Gothic UI', sans-serif;
+}
+
+.rv-panel .rv-hint.error {
+  color: #d33;
+}
+
+/* 配信向けの窓のメニュー（📡）：窓ごとに1行、押すと設定が広がる */
+.rv-stream-menu {
+  width: min(360px, calc(100vw - 16px));
+  padding: 4px 0;
+}
+
+.rv-acc-item + .rv-acc-item {
+  border-top: 1px solid var(--rv-line);
+}
+
+.rv-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 4px;
+}
+
+.rv-acc-open {
+  flex: 1 1 auto;
+  text-align: left;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rv-acc-open:hover {
+  background: rgba(0, 0, 0, .06);
+}
+
+body.dark-mode .rv-acc-open:hover {
+  background: rgba(255, 255, 255, .08);
+}
+
+.rv-acc-open i {
+  width: 1em;
+  font-size: 11px;
+  transition: transform .15s;
+}
+
+.rv-acc-item.open .rv-acc-open i {
+  transform: rotate(90deg);
+}
+
+.rv-stream-menu .rv-window-toggle {
+  display: inline-block;
+  flex: none;
+  margin: 0;
+  padding: 2px 10px;
+  min-width: 4em;
+}
+
+.rv-acc-body {
+  padding: 2px 4px 8px 22px;
+}
+
+.rv-acc-body[hidden] {
+  display: none;
+}
+
+/* 広げた設定の行の余白（行そのものは押せない。押せるのは枠で囲った入力欄だけ） */
+.rv-stream-menu .rv-acc-body .rv-field {
+  padding: 2px 4px;
+  cursor: default;
+}
+
+.rv-stream-menu .rv-field-label {
+  flex: 0 0 8.5em;
+}
+
+/* ===== 3段の並び（1段目：スレタイ・受信数・自動更新など／2段目：URL・スレ選択・再生／3段目：読み上げと配信向けの窓） ===== */
+
+/* スレタイは20文字ほど（JS で切る）にして、幅を取りすぎない */
+.rv-head .rv-title {
+  flex: 0 1 auto;
+}
+
+.rv-head {
+  flex-wrap: wrap;
+}
+
+/* ⚙ と × は右端へ */
+.rv-head .rv-head-right {
+  margin-left: auto;
+}
+
+.rv-url {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* URL 欄はあまり長くしない */
+.rv-url input {
+  flex: 0 1 220px;
+  min-width: 100px;
+}
+
+.rv-url .rv-play-buttons {
+  margin-left: 2px;
+}
+
+.rv-window-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* 窓を出すボタンと、その設定を開く ▾ を1つの枠でつなげる（▾ が左の項目の設定だと分かるように） */
+.rv-split {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--rv-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rv-split .rv-btn {
+  border: 0;
+  border-radius: 0;
+}
+
+.rv-split-caret {
+  padding: 2px 5px;
+  border-left: 1px solid var(--rv-line) !important;
+}
+
+/* 窓が出ている間は、左のボタンを点灯し、枠も同じ色にする */
+.rv-split.on {
+  border-color: #2f80d1;
+}
+
+.rv-split.on .rv-split-main {
+  background: #2f80d1;
+  color: #fff;
+}
+
+.rv-split.on .rv-split-caret {
+  border-left-color: #2f80d1 !important;
+}
+
+/* 1つの窓の設定だけを出すメニューの見出し */
+.rv-acc-title {
+  padding: 6px 12px 2px;
+  font-weight: 700;
+}
+
+.rv-stream-help {
+  margin-top: 4px;
+  padding: 6px 12px 2px;
+  border-top: 1px solid var(--rv-line);
+}
+
+/* 声の欄は広げすぎず、配信向けの窓のボタンが同じ行に並ぶようにする */
+.rv-play .rv-voice {
+  flex: 0 1 170px;
+  min-width: 110px;
+}
+
+.rv-play .rv-volume {
+  flex: 0 1 80px;
+}
+
+/* 選んだ装飾などで効かない設定は隠す */
+.rv-field[hidden] {
+  display: none !important;
+}
+
+/* チェックの行は、四角と文字の部分だけを押せるようにする（行の右の空白を押しても切り替わらない） */
+.rv-field.rv-check,
+.rv-stream-menu .rv-acc-body .rv-field.rv-check {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+/* スレ立て：前のスレタイをそのまま入れるボタン（長いタイトルは途中で切る） */
+.rv-post-previous-row[hidden] {
+  display: none;
+}
+
+.rv-post-previous {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

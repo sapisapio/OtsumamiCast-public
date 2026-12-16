@@ -1,0 +1,151 @@
+<!-- 案内タブ（リスナーの画面だけ）。このツールの説明と、配布・ソースコードへのリンク -->
+
+<section class="guide-card">
+  <h2 class="guide-heading">機能説明</h2>
+  <p class="guide-note guide-lead">※ 以下の機能は配信者が有効にしていないと表示されません。</p>
+  <dl class="guide-features">
+    <dt><span class="guide-tag">スタンプ</span></dt><dd>選んだスタンプが、配信画面に出ます。画像を登録したり、タグで整理したりもできます。</dd>
+    <dt><span class="guide-tag">お絵かき</span></dt><dd>みんなで1枚の絵を描いたり、自分で描いた絵をスタンプとして送ったりできます。</dd>
+    <dt><span class="guide-tag">動画</span></dt><dd>YouTube の動画をリクエストできます。配信者のスタンプ表示部内に再生されます。</dd>
+    <dt><span class="guide-tag">プロフ</span></dt><dd>配信者のプロフィールやローカルルール等を見られます。</dd>
+    <dt><span class="guide-tag">おひねり</span></dt><dd>配信者の支援先が見れます。スパチャ風に送ったという合図も出せます。</dd>
+    <dt><span class="guide-tag">話題・募集・投票</span></dt><dd>話題テーマを提示したり、募集に参加表明したり、投票ができます。</dd>
+    <dt><span class="guide-tag">抽選</span></dt><dd>配信者が設定した複数の内容から、ランダムで１つ抽選します。</dd>
+  </dl>
+</section>
+
+<section class="guide-card">
+  <h2 class="guide-heading">このツールについて</h2>
+  <p>ピアキャスらしくP2Pで色々遊ぼう、というコンセプトで生まれたツールです。</p>
+  <p>配信者のPCに直通でデータがいくので経由サーバーはありません。</p>
+  <p>ソースコードも公開しています。</p>
+  <div class="guide-links">
+    <a class="btn btn-primary" href="https://github.com/sapisapio/OtsumamiCast-public/releases" target="_blank" rel="noopener noreferrer">ダウンロード（Windows）</a>
+    <a class="btn" href="https://github.com/sapisapio/OtsumamiCast-public" target="_blank" rel="noopener noreferrer">ソースコードを見る</a>
+  </div>
+  <p class="guide-note">（どちらも GitHub を新しいタブで開きます）</p>
+</section>
+
+<!-- 次から URL を打たずに開ける方法の紹介（別のツール） -->
+<section class="guide-card">
+  <h2 class="guide-heading">URL手入力が面倒な場合は</h2>
+  <p>PecaList をご利用ください。PeCaRecorder っぽいチャンネルビューワです。</p>
+  <p>お気に入りのフィルタ等はそのまま移行できます。</p>
+  <p>右クリック「特定ポートを開く」で、そのまま配信者のおつまみを開けます。</p>
+  <button class="guide-shot" type="button" data-guide-zoom aria-label="PecaList の画面を大きく見る">
+    <img src="assets/guide/pecalist.png" alt="PecaList の画面（配信中のチャンネルの一覧）" width="1059" height="627" loading="lazy">
+    <span class="guide-shot-hint">クリックで拡大</span>
+  </button>
+  <div class="guide-links">
+    <a class="btn btn-primary" href="https://github.com/sapisapio/PecaList/releases" target="_blank" rel="noopener noreferrer">ダウンロード（Windows）</a>
+    <a class="btn" href="https://github.com/sapisapio/PecaList" target="_blank" rel="noopener noreferrer">ソースコードを見る</a>
+  </div>
+  <p class="guide-note">（どちらも GitHub を新しいタブで開きます）</p>
+</section>
+
+<!-- 上の2つのツール（おつまみキャスト・PecaList）どちらにもかかる注意 -->
+<p class="guide-note guide-disclaimer">※ これらのツールは無保証です。何かあっても自己責任でお願いします。気になる所があれば、AI などを使って好きに改造してください。</p>
+
+<style>
+  #tab-guide .guide-card {
+    max-width: 640px;
+    margin: 0 0 14px;
+    padding: 0 16px 14px;
+    overflow: hidden;
+    border: 1px solid #ffffffb3;
+    border-radius: 10px;
+    background: linear-gradient(#ffffff, #f7f9fc);
+    box-shadow: 0 2px 8px #2d35501a;
+    color: #2d3550;
+    line-height: 1.7;
+  }
+  /* 見出しは札の上に敷いた帯。中の項目名（スタンプなど）と見分けがつくようにする */
+  #tab-guide .guide-heading {
+    margin: 0 -16px 10px;
+    padding: 7px 16px;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    background: linear-gradient(#5b74b8, #4a62a3);
+    border-bottom: 1px solid #ffffff66;
+  }
+  #tab-guide .guide-lead { margin: -2px 0 8px; }
+  #tab-guide p { margin: 0 0 4px; }
+  #tab-guide .guide-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+  #tab-guide .guide-links .btn { text-decoration: none; }
+  #tab-guide .guide-note { font-size: 12px; color: #6b7390; }
+  #tab-guide .guide-disclaimer { max-width: 640px; margin: 0 0 14px; padding: 0 4px; }
+  /* 機能の一覧：項目名は淡い札、項目の間は薄い区切り線 */
+  #tab-guide .guide-features { display: grid; grid-template-columns: max-content 1fr; gap: 0; margin: 4px 0 0; }
+  #tab-guide .guide-features dt,
+  #tab-guide .guide-features dd { margin: 0; padding: 9px 0; border-top: 1px solid #2d355017; }
+  #tab-guide .guide-features dd { padding-left: 12px; }
+  #tab-guide .guide-features dt:first-of-type,
+  #tab-guide .guide-features dd:first-of-type { border-top: none; }
+  #tab-guide .guide-tag {
+    display: inline-block;
+    padding: 1px 10px;
+    border: 1px solid #ffffff;
+    border-radius: 999px;
+    background: #e8edf8;
+    color: #34467a;
+    font-size: 13px;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  @media (max-width: 600px) {
+    #tab-guide .guide-features { grid-template-columns: 1fr; }
+    #tab-guide .guide-features dt { padding-bottom: 4px; }
+    #tab-guide .guide-features dd { padding-top: 0; padding-left: 0; border-top: none; }
+  }
+  /* 紹介画像：札の中では小さく出し、押すと画面いっぱいに広げる */
+  #tab-guide .guide-shot {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 10px 0 4px;
+    padding: 0;
+    border: 1px solid #2d35501f;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 1px 4px #2d355014;
+    cursor: zoom-in;
+  }
+  #tab-guide .guide-shot img { display: block; width: 100%; height: auto; }
+  #tab-guide .guide-shot-hint {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #2d3550b3;
+    color: #ffffff;
+    font-size: 11px;
+  }
+  .guide-zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #1c2236cc;
+    cursor: zoom-out;
+  }
+  .guide-zoom img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+    box-shadow: 0 4px 24px #00000059;
+    background: #ffffff;
+  }
+  body.dark-mode #tab-guide .guide-card { background: #262b3a; border-color: #ffffff1f; color: #e6e9f2; }
+  body.dark-mode #tab-guide .guide-note { color: #a9b0c6; }
+  body.dark-mode #tab-guide .guide-tag { background: #3f528866; border-color: #ffffff26; color: #dfe6fb; }
+  body.dark-mode #tab-guide .guide-features dt,
+  body.dark-mode #tab-guide .guide-features dd { border-top-color: #ffffff1a; }
+  body.dark-mode #tab-guide .guide-heading { background: linear-gradient(#3f5288, #34467a); }
+</style>

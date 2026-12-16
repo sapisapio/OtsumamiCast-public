@@ -1,5 +1,6 @@
 const fs = require('fs').promises;
 const crypto = require('crypto');
+const { atomicWriteJson, readJsonSafe, afterPrevious } = require('./json-store');
 
 const PERSONALITY_DATA = {
   tiers: {
@@ -365,25 +366,25 @@ class VcastState {
   }
 
   async loadSecret() {
-    try {
-      const data = await fs.readFile(this.secretPath, 'utf8');
-      const parsed = JSON.parse(data);
-      if (parsed && parsed.secret) {
-        this.secret = parsed.secret;
-        return;
-      }
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        console.error('[VcastState] シークレット読み込み失敗:', error);
-      }
+    // ★ P1堅牢化: 破損シークレットは退避してから再生成する。
+    // 従来は破損時に無警告でシークレットを再生成し、旧署名の状態ファイルが
+    // 全部検証失敗→ポイント等の状態が黙って初期化された。退避により
+    // json-store のログから原因を追えるようにする。
+    const result = await readJsonSafe(this.secretPath,
+      (loaded) => loaded && typeof loaded === 'object' && typeof loaded.secret === 'string' && loaded.secret.length > 0);
+
+    if (result.found) {
+      this.secret = result.data.secret;
+      return;
+    }
+    if (result.corrupt) {
+      console.error('[VcastState] シークレットが破損していたため退避しました（.corrupt-<時刻> を確認してください）');
     }
 
     this.secret = crypto.randomBytes(32).toString('hex');
-    await fs.writeFile(
-      this.secretPath,
-      JSON.stringify({ secret: this.secret }, null, 2),
-      'utf8'
-    );
+    // ★ P1堅牢化: アトミック保存（temp→rename）。途中で切れて壊れたシークレットが
+    // 既存状態ファイルの署名検証を全滅させるのを防ぐ。
+    await atomicWriteJson(this.secretPath, { secret: this.secret });
   }
 
   signState(state) {
@@ -422,11 +423,11 @@ class VcastState {
       ...this.state
     };
     const signature = this.signState(payload);
-    await fs.writeFile(
-      this.statePath,
-      JSON.stringify({ payload, signature }, null, 2),
-      'utf8'
-    );
+    // ★ P1堅牢化: アトミック保存（temp→rename）+ 同時保存の直列化。
+    // リアクション連打で複数保存が走っても署名ファイルが壊れない。
+    this._saveQueue = afterPrevious(this._saveQueue)
+      .then(() => atomicWriteJson(this.statePath, { payload, signature }));
+    return this._saveQueue;
   }
 
   getState() {

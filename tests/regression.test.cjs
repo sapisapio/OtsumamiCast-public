@@ -30,7 +30,7 @@ test('port validation and persistence preserve overlay settings', () => {
   fs.writeFileSync(path.join(dir, 'app-settings.json'), '{broken');
   assert.deepEqual(settings.readSettings(dir), {});
 });
-test('overlay size and anchor survive close and a fresh module; offscreen anchor recovers', () => {
+test('overlay size and anchor survive close and a fresh module; offscreen anchor recovers', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ots-layout-'));
   const windows = [];
   class Window extends EventEmitter {
@@ -38,15 +38,22 @@ test('overlay size and anchor survive close and a fresh module; offscreen anchor
     isDestroyed(){ return !!this.destroyed; }
     getBounds(){return {...this.bounds};} getPosition(){return [this.bounds.x,this.bounds.y];} getSize(){return [this.bounds.width,this.bounds.height];}
     setBounds(b){Object.assign(this.bounds,b);this.emit('resize');} setPosition(x,y){Object.assign(this.bounds,{x,y});this.emit('move');}
-    setAlwaysOnTop(){} setVisibleOnAllWorkspaces(){} moveTop(){} setIgnoreMouseEvents(){}
+    setAlwaysOnTop(){} setVisibleOnAllWorkspaces(){} moveTop(){} setIgnoreMouseEvents(){} setContentProtection(enabled){this.protectedContent=enabled;}
     close(){this.emit('close');this.destroyed=true;this.emit('closed');}
   }
   const display = { workArea: {x:0,y:0,width:1920,height:1080} };
+  // 設定ファイルは OTS_USER_DATA（ZIP 版では exe の横の settings）に置く
+  const savedUserData=process.env.OTS_USER_DATA;process.env.OTS_USER_DATA=dir;t.after(()=>{if(savedUserData===undefined)delete process.env.OTS_USER_DATA;else process.env.OTS_USER_DATA=savedUserData;});
   const deps = { electron: { app: {getPath:()=>dir}, BrowserWindow: Window, screen:{getPrimaryDisplay:()=>display,getAllDisplays:()=>[display]} }, './load-window':()=>{} };
   let manager=load('windows/overlay-manager.js',{},deps);
-  manager.openOverlay(); windows[0].setPosition(700,150); manager.resizeOverlay(900,500); manager.closeOverlay();
+  manager.openOverlay(); windows[0].setPosition(700,150); manager.resizeOverlay(900,500);
+  assert.equal(windows[0].protectedContent,true);
+  const overlayBounds=windows[1].getBounds();
+  manager.resizeIndicator(314,200,250,30);
+  assert.deepEqual(windows[1].getBounds(),overlayBounds);
+  manager.closeOverlay();
   manager=load('windows/overlay-manager.js',{},deps); manager.openOverlay();
-  assert.equal(windows[3].bounds.width,900); assert.equal(windows[3].bounds.height,500); assert.equal(windows[2].bounds.x,700); assert.equal(windows[3].bounds.y,178);
+  assert.equal(windows[3].bounds.width,900); assert.equal(windows[3].bounds.height,500); assert.equal(windows[2].bounds.x,700); assert.equal(windows[2].bounds.height,30); assert.equal(windows[3].bounds.y,178);
   manager.closeOverlay();
   require('../config/app-settings').writeSettings(dir,{indicator:{x:99999,y:99999,width:250,height:30}});
   manager=load('windows/overlay-manager.js',{},deps); manager.openOverlay();
@@ -71,23 +78,23 @@ test('Vcast microphone capture disables processing and releases temporary stream
   }
   assert.match(tab,/permissionStream\?\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
   assert.match(tab,/otsumamiTabChanged/);
-  assert.match(overlay,/config\.enabled && config\.voiceReaction/);
+  assert.match(overlay,/VcastMotion\.enabled\(config\)/);
 });
 test('absolute stamp URLs reorder/delete correctly; IP and source URL never leave manager', async()=>{
-  const Manager=require('../server/stamp-manager');const manager=new Manager('unused');manager.save=async()=>{};
+  const Manager=require('../server/stamp-manager');const manager=new Manager(path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ots-stamps-')),'stamp-list.json'));
   manager.stampList={stamps:[{id:'a',url:'/stamps/a.png',addedIp:'192.0.2.1',sourceUrl:'private'},{id:'b',url:'/stamps/b.png'}]};
   assert.equal(manager.getStamps()[0].addedIp,undefined);assert.equal(manager.getStamps()[0].sourceUrl,undefined);
   await manager.reorderStamps(['http://host:8123/stamps/b.png','http://host:8123/stamps/a.png']);assert.equal(manager.getStamps()[0].id,'b');
   await manager.deleteStamps(['http://host:8123/stamps/a.png']);assert.equal(manager.getStamps().length,1);
 });
 test('category changes reject unregistered clients and unknown category; stamp usage sends history only',async()=>{
-  let updates=0,broadcasts=[];const socket={};const manager={clients:new Map(),sendTo(){},checkRateLimit:()=>true,stampConfig:{getCategories:()=>[{id:'joy'}]},stampManager:{addCategoryToStamps:async()=>updates++,updateStampUsage:async filename=>({url:filename,lastUsedAt:123})},broadcast:m=>broadcasts.push(m)};
+  let updates=0,broadcasts=[];const socket={};const manager={clients:new Map(),sendTo(){},checkRateLimit:()=>true,stampConfig:{getCategories:()=>[{id:'joy'}]},stampManager:{addCategoryToStamps:async()=>updates++,findByUrl:url=>url==='/stamps/a.png'?{url,enabled:true}:null,updateStampUsage:filename=>({url:filename,lastUsedAt:123})},broadcast:m=>broadcasts.push(m)};
   require('../server/websocket-stamp-handlers')(manager);
   await manager.handleStampCategoryAdd(socket,{urls:['/stamps/a.png'],category:'joy'});assert.equal(updates,0);
   manager.clients.set(socket,{role:'viewer'});await manager.handleStampCategoryAdd(socket,{urls:['/stamps/a.png'],category:'fake'});assert.equal(updates,0);
   manager.broadcastStampList=async()=>{};await manager.handleStampCategoryAdd(socket,{urls:['/stamps/a.png'],category:'joy'});assert.equal(updates,1);
-  await manager.handleStamp(socket,{payload:{filename:'/stamps/a.png'}});assert.deepEqual(broadcasts.map(x=>x.type),['stamp-used','stamp']);
-  assert.equal(broadcasts[0].url,'/stamps/a.png');
+  await manager.handleStamp(socket,{payload:{filename:'/stamps/a.png'}});assert.deepEqual(broadcasts.map(x=>x.type),['stamp','stamp-used']);
+  assert.equal(broadcasts[1].url,'/stamps/a.png');
 });
 test('listener stamp additions are limited per IP while host additions are exempt',async()=>{
   let additions=0;const errors=[];const viewer={_socket:{remoteAddress:'::ffff:203.0.113.1'}};const manager={clients:new Map([[viewer,{role:'viewer'}]]),stampDownloadRateLimit:new Map(),normalizeAddress:value=>value.replace(/^::ffff:/,''),sendTo(_ws,message){if(message.type==='error')errors.push(message.message);},broadcast(){},stampHandler:{addStampFromDiscord:async(_url,id)=>({id,url:`/stamps/${id}.png`,filename:`${id}.png`,fileSizeBytes:1})},stampManager:{addStamp:async()=>additions++,getStamps:()=>[]},stampConfig:{config:{maxFileSize:5},canListenerAddStamp:()=>true,isFileSizeValid:()=>true,getCategories:()=>[]}};
@@ -107,25 +114,24 @@ test('missing ffmpeg rejects instead of leaving thumbnail generation pending',as
   const Handler=load('server/stamp-handler.js',{}, {'child_process':{spawn},sharp:()=>{}});
   const handler=new Handler('unused');await assert.rejects(handler.createVideoStaticThumbnail('a.mp4','a'),/ENOENT/);
 });
-test('two auto-next triggers send only one request and cancel on playback',async()=>{
-  const {scheduleQueueAutoplay,resetQueueAutoplay}=await esm('public/js/queue-autoplay.js');let sends=0,playState=0;
-  const state={role:'host',ws:{readyState:1,send(){sends++;}},videoQueue:[{}],player:{getPlayerState:()=>playState}};
-  scheduleQueueAutoplay(state,5);scheduleQueueAutoplay(state,5);await new Promise(r=>setTimeout(r,20));assert.equal(sends,1);
-  scheduleQueueAutoplay(state,5);await new Promise(r=>setTimeout(r,20));assert.equal(sends,1);
-  resetQueueAutoplay();playState=1;scheduleQueueAutoplay(state,5);await new Promise(r=>setTimeout(r,20));assert.equal(sends,1);resetQueueAutoplay();
-});
-test('main and video window factories retain their APIs and use the configured port',()=>{
+test('main window factory retains its API and uses the configured port',()=>{
  const previous=process.env.PORT;process.env.PORT='8123';const urls=[];
  class Window extends EventEmitter {constructor(options){super();this.webContents=new EventEmitter();this.webContents.setWindowOpenHandler=()=>{};}isDestroyed(){return false;}focus(){}}
  const dependencies={electron:{app:{getAppPath:()=>root},BrowserWindow:Window,Menu:{setApplicationMenu(){}},shell:{openExternal(){}}},'./load-window':(window,url)=>urls.push(url)};
- try{const main=load('windows/main-window.js',{},dependencies);const video=load('windows/video-window.js',{},dependencies);assert.equal(main.createMainWindow(),main.getMainWindow());assert.equal(video.createVideoWindow(),video.getVideoWindow());assert.deepEqual(urls,['http://localhost:8123','http://localhost:8123/video.html']);}
+ try{const main=load('windows/main-window.js',{},dependencies);assert.equal(main.createMainWindow(),main.getMainWindow());assert.deepEqual(urls,['http://localhost:8123']);}
  finally{if(previous===undefined)delete process.env.PORT;else process.env.PORT=previous;}
 });
 test('remote management requests are forbidden and public settings omit passwords',()=>{
  const uses=[],gets=new Map();const router={use(...args){uses.push(args);},get(route,fn){gets.set(route,fn);},post(){},delete(){}};
- const setup=load('server/routes.js',{}, {express:{static:()=>()=>{}},'../config/default':{UPNP:{PUBLIC_PORT:8123},SERVER:{IMAGE_DIR:'unused',IMAGE_PUBLIC_PATH:'/images',STAMP_DIR:'unused'},API:{YP_TIMEOUT:100}}});
+ const setup=load('server/routes.js',{}, {express:{static:()=>()=>{},json:()=>(_req,_res,next)=>next()},'../config/default':{UPNP:{PUBLIC_PORT:8123},SERVER:{IMAGE_DIR:'unused',IMAGE_PUBLIC_PATH:'/images',STAMP_DIR:'unused'},API:{YP_TIMEOUT:100}}});
  setup(router,{}, {},null,{getAll:()=>({discordPassword:'secret',discordServerPasswords:{a:'secret'},maxFileSize:5})});
  let status,body;const res={status(code){status=code;return this;},json(value){body=value;return this;}};
- const middleware=uses.find(x=>x[0]==='/api')[1];let next=false;middleware({method:'POST',ip:'198.51.100.1',headers:{host:'example.test'},protocol:'http'},res,()=>next=true);assert.equal(status,403);assert.equal(next,false);
+ // /api には圧縮・ローカル限定・JSON 読み取りの順に並ぶ。リモートの POST は JSON を読む前に 403 で止まる
+ const apiChain=uses.filter(x=>x[0]==='/api').map(x=>x[1]);let reached=0;
+ const run=(req)=>{status=undefined;reached=0;const step=(i)=>{if(i<apiChain.length){reached=i+1;apiChain[i](req,res,()=>step(i+1));}};step(0);};
+ run({method:'POST',ip:'198.51.100.1',headers:{host:'example.test'},protocol:'http'});assert.equal(status,403);assert.ok(reached<apiChain.length,'body parser must not run');
+ // DNS リバインディング：接続元は 127.0.0.1 でも、Host が攻撃者の名前ならローカル扱いしない
+ run({method:'POST',ip:'127.0.0.1',headers:{host:'evil.example:7244',origin:'http://evil.example:7244'},protocol:'http'});assert.equal(status,403);
+ run({method:'POST',ip:'127.0.0.1',headers:{host:'localhost:7244',origin:'http://localhost:7244'},protocol:'http'});assert.equal(status,undefined);assert.equal(reached,apiChain.length);
  gets.get('/api/stamp-config')({ip:'198.51.100.1'},res);assert.equal(body.config.discordPassword,undefined);assert.equal(body.config.discordServerPasswords,undefined);assert.equal(body.config.maxFileSize,5);
 });

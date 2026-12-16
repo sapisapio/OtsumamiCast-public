@@ -1,3 +1,4 @@
+/* プロフィールの内側は、各スキンが持つ配色・装飾を優先する。 */
 /* ===== ダークモード ===== */
 
 body.dark-mode {
@@ -96,54 +97,54 @@ body.dark-mode .tab.active {
 }
 
 /* コンテンツ */
-body.dark-mode .content {
+body.dark-mode .content:not(:where(#tab-profile, #tab-profile *)) {
   background: #1e1e1e;
 }
 
-body.dark-mode .section-title {
+body.dark-mode .section-title:not(:where(#tab-profile, #tab-profile *)) {
   color: #888888;
 }
 
-body.dark-mode .btn {
+body.dark-mode .btn:not(:where(#tab-profile, #tab-profile *)) {
   background: #3e3e42;
   color: #e0e0e0;
 }
 
-body.dark-mode .btn:hover {
+body.dark-mode .btn:hover:not(:where(#tab-profile, #tab-profile *)) {
   background: #4e4e52;
 }
 
-body.dark-mode .btn-primary {
+body.dark-mode .btn-primary:not(:where(#tab-profile, #tab-profile *)) {
   background: #0078d4;
 }
 
-body.dark-mode .btn-danger {
+body.dark-mode .btn-danger:not(:where(#tab-profile, #tab-profile *)) {
   background: #d13438;
 }
 
-body.dark-mode input[type="text"],
-body.dark-mode select {
+body.dark-mode input[type="text"]:not(:where(#tab-profile, #tab-profile *)),
+body.dark-mode select:not(:where(#tab-profile, #tab-profile *)) {
   background: #3e3e42;
   color: #e0e0e0;
   border: 1px solid #555555;
 }
 
-body.dark-mode input[type="text"]:focus,
-body.dark-mode select:focus {
+body.dark-mode input[type="text"]:focus:not(:where(#tab-profile, #tab-profile *)),
+body.dark-mode select:focus:not(:where(#tab-profile, #tab-profile *)) {
   border-color: #0078d4;
 }
 
-body.dark-mode input[type="text"]::placeholder {
+body.dark-mode input[type="text"]:not(:where(#tab-profile, #tab-profile *))::placeholder {
   color: #888888;
 }
 
-body.dark-mode .drop-zone {
+body.dark-mode .drop-zone:not(:where(#tab-profile, #tab-profile *)) {
   background: #3e3e42;
   border-color: #555555;
   color: #888888;
 }
 
-body.dark-mode .drop-zone:hover {
+body.dark-mode .drop-zone:hover:not(:where(#tab-profile, #tab-profile *)) {
   border-color: #0078d4;
   background: rgba(0,120,212,0.1);
 }
@@ -155,34 +156,8 @@ body.dark-mode .status-bar {
   border-top: 1px solid #3e3e42;
 }
 
-body.dark-mode .label {
+body.dark-mode .label:not(:where(#tab-profile, #tab-profile *)) {
   color: #b0b0b0;
-}
-
-/* YouTube風バー（ミニマムモード） */
-body.dark-mode.minimum-mode #youtubeStyleBar {
-  background: #2d2d2d;
-  border-bottom: 1px solid #1a1a1a;
-}
-
-body.dark-mode.minimum-mode #youtubeStyleBar button {
-  color: #e0e0e0;
-}
-
-body.dark-mode.minimum-mode #youtubeStyleBar button:hover {
-  background: rgba(255,255,255,0.1);
-}
-
-body.dark-mode.minimum-mode #youtubeStyleBar .yt-url-input {
-  background: #3e3e42;
-  color: #e0e0e0;
-  border-color: #555555;
-}
-
-body.dark-mode.minimum-mode #youtubeStyleBar .yt-drop-zone {
-  background: #3e3e42;
-  border-color: #555555;
-  color: #888888;
 }
 
 /* トースト（ダークモード） */

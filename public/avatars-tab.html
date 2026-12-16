@@ -1,0 +1,12 @@
+<section class="section host-only-ui">
+  <div class="section-title">リスナーアバター</div>
+  <div class="form-group">
+    <label><input id="listenerAvatarsAllowed" type="checkbox"> リスナー自身の丸アバター参加を許可</label>
+    <div class="small-text">画像なしでも使えます。スタンプ表示領域を左右移動・ジャンプできます。24人まで、同じ回線は3人まで。5分無操作・切断で退場し、ホスト終了・再起動で許可OFFになります。</div>
+    <label><input id="listenerAvatarCombatAllowed" type="checkbox" disabled> パンチ・キックでの接触を許可</label>
+    <div class="small-text">命中すると丸が少し跳ね、配信者の画像が揺れます。参加許可とは別にONにでき、停止すると反応も消えます。</div>
+    <div id="listenerAvatarCombatStatus" class="small-text" role="status">接触は停止中</div>
+    <div id="listenerAvatarsHostStatus" class="small-text" role="status">停止中</div>
+    <button id="listenerAvatarsClear" class="btn" type="button" disabled>参加者の丸アバターを全員退場</button>
+  </div>
+</section>

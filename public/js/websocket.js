@@ -1,5 +1,7 @@
-import { scheduleQueueAutoplay, resetQueueAutoplay } from './queue-autoplay.js';
+import { stampViewConfig } from './stamp-view-preferences.js';
+import { addAppStamp } from './stamps-app.js';
 import { connectionUrl, resolveAsset } from './connection-target.js';
+import { canUseStampListNotice, onStampListChanged, resetStampListVersion } from './stamp-list-sync.js';
 import { state, logStatus } from './main.js';
 
 // ===== YP関連 =====
@@ -81,11 +83,11 @@ export function connectWs(customIp = null) {
 
   console.log('接続先:', wsUrl);
 
-  resetQueueAutoplay();
   const socket = new WebSocket(wsUrl);
   state.ws = socket;
   window.otsumamiRemoteProfile = null;
   window.otsumamiRemoteStampConfig = null;
+  resetStampListVersion();
  // ★ 追加：スタンプ用に ws をグローバルへ
   window.otsumamiWs = state.ws;
 
@@ -94,7 +96,9 @@ export function connectWs(customIp = null) {
     state.ws.send(JSON.stringify({
       type: 'join',
       roomId: state.FIXED_ROOM_ID,
-      role: state.role
+      role: state.role,
+      // 一覧の変化を小さな知らせで受け取り、一覧は圧縮して取りに行く（できるときだけ）
+      ...(canUseStampListNotice(socket) ? { stampListMode: 'notice' } : {})
     }));
     logStatus(`接続完了: ${state.role}`);
   };
@@ -109,17 +113,15 @@ export function connectWs(customIp = null) {
     if (data.type === 'stamp-config') window.otsumamiRemoteStampConfig = data.config;
     window.dispatchEvent(new CustomEvent('websocket-message', { detail: data }));
 
-    const resolveStampAssetUrl = (url) => resolveAsset(url, socket);
-
     if (data.type === 'joined') {
       logStatus(`部屋 ${data.roomId} に ${data.role} として参加`);
     }
 
     if (data.type === 'banned') {
       if (window.showToast) {
-        window.showToast('ホストによりBANされています', 'error');
+        window.showToast('この配信には参加できません', 'error');
       } else {
-        alert('ホストによりBANされています');
+        alert('この配信には参加できません');
       }
       logStatus('BAN: 接続拒否');
       if (state.ws) {
@@ -129,7 +131,19 @@ export function connectWs(customIp = null) {
     }
 
     if (data.type === 'error') {
-      resetQueueAutoplay();
+      // ★ 重複追加の通知はエラー扱いにしない（サーバーは互換性のため
+      // type:'error' + code:'stamp-duplicate' で送る）。トーストで案内する。
+      // 配信者がまだホストを始めていない：参加画面が自動で繋ぎ直すので、知らせの窓は出さない
+      if (data.code === 'no-host') {
+        logStatus('配信者がホストを開始するのを待っています');
+        return;
+      }
+      if (data.code === 'stamp-duplicate') {
+        if (window.showToast) {
+          window.showToast(data.message || 'このスタンプは既に追加済みです', 'success');
+        }
+        return;
+      }
       // ★ alertWithFocus を使用
       if (window.alertWithFocus) {
         window.alertWithFocus(data.message || 'エラーが発生しました');
@@ -142,17 +156,20 @@ export function connectWs(customIp = null) {
 
     if (data.type === 'roomClosed') {
       logStatus(`部屋クローズ(ホスト終了)`);
-
-      if (state.role === 'viewer' && state.player && state.player.stopVideo) {
-        try {
-          state.player.stopVideo();
-        } catch (e) { console.error(e); }
-      }
-
       return;
     }
 // ★ スタンプリスト更新（ホスト・リスナー共通）
+    if (data.type === 'stamp-list-changed') {
+      onStampListChanged(data.version, socket, (list) => {
+        if (state.ws === socket) applyStampList(list, socket);
+      });
+      return;
+    }
     if (data.type === 'stamp-list') {
+      applyStampList(data, socket);
+      return;
+    }
+    function applyStampList(data, socket) {
       if (data.categories && window.otsumamiStamp) {
         window.otsumamiStamp.updateCategories(data.categories);
 
@@ -161,18 +178,24 @@ export function connectWs(customIp = null) {
         window.otsumamiStamp &&
         typeof window.otsumamiStamp.updateStampListFromServer === 'function'
       ) {
-        const stamps = (Array.isArray(data.stamps) ? data.stamps : []).map((stamp) => {
-          if (!stamp || typeof stamp !== 'object') return stamp;
-          return {
-            ...stamp,
-            url: resolveStampAssetUrl(stamp.url),
-            thumbUrl: resolveStampAssetUrl(stamp.thumbUrl),
-            staticThumbUrl: resolveStampAssetUrl(stamp.staticThumbUrl)
-          };
-        });
-        window.otsumamiStamp.updateStampListFromServer(stamps);
+        const stamps = Array.isArray(data.stamps) ? data.stamps : [];
+        window.otsumamiStamp.updateStampListFromServer(stamps, socket);
       }
-          return;
+
+      // ラウドネスマップをオーバーレイへ転送（音量均一化 ffmpeg計測用）
+      if (
+        state.role === 'host' &&
+        window.electronAPI &&
+        typeof window.electronAPI.sendToOverlay === 'function'
+      ) {
+        const loudness = {};
+        (Array.isArray(data.stamps) ? data.stamps : []).forEach((stamp) => {
+          if (stamp && typeof stamp.loudnessLufs === 'number' && typeof stamp.url === 'string') {
+            loudness[stamp.url.replace(/^\//, '')] = stamp.loudnessLufs;
+          }
+        });
+        window.electronAPI.sendToOverlay('send-stamp-loudness', { loudness });
+      }
     }
 
     // 全スタンプリストを取り直さず、最近使った欄だけ同期する。
@@ -183,9 +206,18 @@ export function connectWs(customIp = null) {
         typeof window.otsumamiStamp.applyStampUsage === 'function'
       ) {
         window.otsumamiStamp.applyStampUsage(
-          resolveStampAssetUrl(data.url),
+          resolveAsset(data.url, socket),
           data.lastUsedAt
         );
+      }
+      return;
+    }
+
+    // ★ P2: 重複追加がサーバーで検出された場合の通知（追加はスキップ済み）
+    // （旧形式 type:'stamp-add-duplicate' と新形式 type:'error'+code の両対応）
+    if (data.type === 'stamp-add-duplicate') {
+      if (window.showToast) {
+        window.showToast('このスタンプは既に追加済みです', 'success');
       }
       return;
     }
@@ -216,9 +248,19 @@ export function connectWs(customIp = null) {
       return;
     }
 
+    if (data.type === 'stamp-loudness-progress') {
+      if (
+        window.otsumamiStamp &&
+        typeof window.otsumamiStamp.updateLoudnessProgress === 'function'
+      ) {
+        window.otsumamiStamp.updateLoudnessProgress(data);
+      }
+      return;
+    }
+
     // ★ 設定受信（接続時）
     if (data.type === 'stamp-config') {
-      const config = data.config || {};
+      const config = stampViewConfig(data.config || {});
 
       if (
         window.otsumamiStamp &&
@@ -241,11 +283,24 @@ export function connectWs(customIp = null) {
           volume: config.videoVolume ?? 50,
           muted: config.muteVideo || false
         });
+
+        // 音量均一化設定をオーバーレイに送信
+        window.electronAPI.sendToOverlay('send-video-normalize', {
+          enabled: !!config.videoStampNormalize,
+          mode: config.videoStampNormalizeMode === 'ffmpeg' ? 'ffmpeg' : 'realtime'
+        });
         
         // 表示時間をオーバーレイに送信
         window.electronAPI.sendToOverlay('send-stamp-duration', {
           duration: config.stampDuration || 3,
-          baseSize: config.stampBaseSize || 220
+          baseSize: config.stampBaseSize || 220,
+          playToEnd: !!config.stampVideoPlayToEnd
+        });
+        
+        // 動画スタンプ連打防止設定をオーバーレイに送信
+        window.electronAPI.sendToOverlay('send-video-anti-spam', {
+          enabled: !!config.videoStampAntiSpam,
+          mode: config.videoStampAntiSpamMode === 'replace' ? 'replace' : 'ignore'
         });
         
         console.log('?? 設定を受信してオーバーレイに転送:', config);
@@ -347,73 +402,6 @@ export function connectWs(customIp = null) {
       }
       return;
     }
-     // ★ キュー受付状態の更新
-    if (data.type === 'queue-enabled') {
-      state.queueEnabled = data.enabled;
-      
-      const checkbox = document.getElementById('queueToggle');
-      if (checkbox) {
-        checkbox.checked = data.enabled;
-      }
-
-      // フォーム表示/非表示
-      const queueForm = document.getElementById('queueForm');
-      if (queueForm) {
-        queueForm.style.display = data.enabled ? 'block' : 'none';
-      }
-
-      logStatus(`キュー受付: ${data.enabled ? 'ON' : 'OFF'}`);
-      return;
-    }
-
-   // ★ キュー更新
-    if (data.type === 'queue-update') {
-      state.videoQueue = data.queue || [];
-      
-      // queue.jsのupdateQueueDisplay関数を呼び出し
-      if (window.otsumamiQueue && typeof window.otsumamiQueue.updateQueueDisplay === 'function') {
-        window.otsumamiQueue.updateQueueDisplay(state.videoQueue);
-      }
-
-      // ★ ホスト側：動画が何も再生されていない、または終了状態ならキューから自動再生
-      if (state.role === 'host' && state.player && state.videoQueue.length > 0) {
-        try {
-          const playerState = state.player.getPlayerState();
-          
-          // -1: 未開始, 0: 終了, 5: 頭出し済み
-          if (playerState === -1 || playerState === 0 || playerState === 5) {
-            console.log('[Queue] プレイヤーが停止中、キューから自動再生');
-            
-            scheduleQueueAutoplay(state);
-          }
-        } catch (e) {
-          console.error('[Queue] プレイヤー状態取得エラー:', e);
-        }
-      }
-      
-      return;
-    }
-
-    // ★ ホスト：動画ロード指示
-    if (data.type === 'load-video') {
-      if (state.role === 'host' && state.player) {
-        state.player.loadVideoById(data.videoId);
-        
-        // ★ autoplayフラグがtrueなら自動再生
-        if (data.autoplay) {
-          setTimeout(() => {
-            state.player.playVideo();
-          }, 500); // 読み込み待ち
-        }
-        
-        logStatus('次の動画を読み込みました');
-      }
-      return;
-    }
-    if (data.type === 'sync' && state.role === 'viewer') {
-      state.lastSyncPayload = data.payload;
-      applySync(data.payload, false);
-    }
   };
 
   socket.onclose = () => {
@@ -429,68 +417,11 @@ export function connectWs(customIp = null) {
 }
 
 
-// ===== ビューア側：同期適用 =====
-export async function applySync(payload, force) {
-  if (!payload) return;
-  state.lastSyncPayload = payload;
-  // 未初期化の間は最新の同期情報だけを保持する。タブ選択は変更しない。
-  if (!state.player || typeof state.player.loadVideoById !== 'function') return;
-
-  if (payload.action === 'load') {
-    state.player.loadVideoById(payload.videoId);
-    return;
-  }
-
-  if (payload.action === 'state') {
-
-    if (payload.videoId) {
-      try {
-        const data = state.player.getVideoData && state.player.getVideoData();
-        const currentVid = data && data.video_id;
-        if (!currentVid || currentVid !== payload.videoId) {
-          state.player.loadVideoById(payload.videoId);
-        }
-      } catch (e) {
-        state.player.loadVideoById(payload.videoId);
-      }
-    }
-
-    const desiredTime = Math.max(0, payload.currentTime - state.viewerOffsetSec);
-    const now = state.player.getCurrentTime();
-    const diff = desiredTime - now;
-
-    if ((payload.state === YT.PlayerState.PLAYING) || force) {
-      if (force || Math.abs(diff) > 0.3) {
-        state.player.seekTo(desiredTime, true);
-      }
-    }
-
-    if (payload.state === YT.PlayerState.PLAYING) {
-      state.player.playVideo();
-    } else if (
-      payload.state === YT.PlayerState.PAUSED ||
-      payload.state === YT.PlayerState.ENDED
-    ) {
-      state.player.pauseVideo();
-    }
-  }
-}
-export function refreshView() {
-  if (!state.lastSyncPayload) {
-    // ★ alertWithFocus を使用
-    if (window.alertWithFocus) {
-      window.alertWithFocus('まだホストから同期情報が来ていません');
-    } else {
-      alert('まだホストから同期情報が来ていません');
-    }
-    return;
-  }
-  applySync(state.lastSyncPayload, true);
-}
 // ===== スタンプ管理メッセージ送信 =====
 window.otsumamiWS = window.otsumamiWS || {};
 
 window.otsumamiWS.sendStampAddRequest = function (url, options = {}) {
+  if (window.electronAPI?.stampAdmin) return addAppStamp('discord', { url });
   if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
 
   const { password = null, serverId = null } = options || {};
@@ -539,6 +470,21 @@ window.otsumamiWS.sendStampCategoryRemoveFromStamps = function (urls, categoryId
   );
 };
 
+// ★ P2-G: 複数カテゴリの一括操作を1メッセージで送る（サーバーは categories 配列を
+// 受領し、ブロードキャスト1回で済む。旧サーバーには届かないため、呼び出し側では
+// 関数が無い場合の従来動作（カテゴリ数만큼単発送信）へフォールバックする）
+window.otsumamiWS.sendStampCategoriesBatch = function (urls, categoryIds, mode) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+
+  state.ws.send(
+    JSON.stringify({
+      type: mode === 'remove' ? 'stamp-category-remove' : 'stamp-category-add',
+      urls,
+      categories: categoryIds
+    })
+  );
+};
+
 window.otsumamiWS.sendStampCategoryAddRequest = function (id, label) {
   if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
 
@@ -549,6 +495,39 @@ window.otsumamiWS.sendStampCategoryAddRequest = function (id, label) {
       label
     })
   );
+};
+
+// 名前だけで作る（IDはサーバーが付ける）。urls を付けると、作ってすぐそのスタンプを入れる
+window.otsumamiWS.sendStampCategoryCreate = function (label, urls = []) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  state.ws.send(JSON.stringify({ type: 'stamp-category-def-add', label, urls }));
+  return true;
+};
+
+// from から外して to に入れる（履歴では1つの操作）
+window.otsumamiWS.sendStampCategoryMove = function (urls, from, to) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  state.ws.send(JSON.stringify({ type: 'stamp-category-move', urls, from, to }));
+  return true;
+};
+
+window.otsumamiWS.sendStampCategoryRename = function (id, label) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  state.ws.send(JSON.stringify({ type: 'stamp-category-rename', id, label }));
+  return true;
+};
+
+window.otsumamiWS.sendStampCategoryHistoryRequest = function () {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  state.ws.send(JSON.stringify({ type: 'stamp-category-history' }));
+  return true;
+};
+
+// until：その操作より後のものもまとめて戻す（配信者だけ）
+window.otsumamiWS.sendStampCategoryUndo = function (id, until = false) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+  state.ws.send(JSON.stringify({ type: 'stamp-category-undo', id, until: !!until }));
+  return true;
 };
 
 window.otsumamiWS.sendStampCategoryDeleteRequest = function (id) {
@@ -590,6 +569,16 @@ window.otsumamiWS.sendStampThumbRebuildSelectedRequest = function (urls) {
     JSON.stringify({
       type: 'stamp-thumb-regenerate-selected',
       urls
+    })
+  );
+};
+
+window.otsumamiWS.sendStampLoudnessMeasureAllRequest = function () {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+
+  state.ws.send(
+    JSON.stringify({
+      type: 'stamp-loudness-measure-all'
     })
   );
 };

@@ -1,0 +1,5 @@
+.vcast-control-panel { margin: 8px 12px; padding: 10px; border: 1px solid #8885; border-radius: 8px; }
+.vcast-control-panel[hidden], .vcast-control-panel [hidden] { display: none !important; }
+.vcast-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vcast-control-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.vcast-control-buttons button { min-width: 65px; min-height: 42px; touch-action: none; user-select: none; }

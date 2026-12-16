@@ -1,4 +1,10 @@
-const TAB_NAMES = ['profile', 'otsumami', 'stamps', 'ohinerimaki', 'vcast'];
+import { initHostTabBar } from './host-tab-bar.js';
+import { initTabFeature } from './tab-feature.js';
+
+// 見送り中の機能はタブと中身を出さない。
+const SHELVED_TABS = ['asobi', 'avatars'];
+const TAB_NAMES = ['guide', 'profile', 'otsumami', 'stamps', 'drawing', 'ohinerimaki', 'vcast', 'avatars', 'topics', 'matching', 'poll', 'drum', 'asobi', 'admin']
+  .filter((name) => !SHELVED_TABS.includes(name));
 const loadedTabs = new Set();
 const loadingTabs = new Map();
 
@@ -53,6 +59,7 @@ async function loadTab(tabName) {
       }
       const html = await response.text();
       container.innerHTML = html;
+      initTabFeature(tabName, container);
       console.log(`[Tabs] ${tabName}-tab.html を読み込みました`);
 
       const module = await import(`./${tabName}-tab-init.js`);
@@ -96,6 +103,11 @@ function handleTabClick(event) {
 }
 
 function initTabs() {
+  // 見送りのタブは、ボタンと中身の枠ごと外す（読み込みもしない）
+  for (const name of SHELVED_TABS) {
+    document.querySelectorAll(`.tab[data-tab="${name}"]`).forEach((tab) => tab.remove());
+    document.getElementById(`tab-${name}`)?.remove();
+  }
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', handleTabClick);
   });
@@ -103,6 +115,7 @@ function initTabs() {
   const activeTab = document.querySelector('.tab.active')?.dataset.tab || 'profile';
   setActiveTab(activeTab);
   loadTab(activeTab);
+  initHostTabBar();
 }
 
 window.tabManager = {

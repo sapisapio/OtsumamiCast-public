@@ -1,0 +1,28 @@
+<!-- 接続管理タブ（配信者のアプリだけ） -->
+<section class="section" id="adminInviteSection">
+  <div class="section-title">🌐 参加URL</div>
+  <div class="admin-row">
+    <input id="inviteLinkInput" type="text" readonly aria-label="リスナーに案内する参加URL">
+    <button class="btn" id="inviteLinkCopyBtn" type="button">コピー</button>
+  </div>
+  <div class="small-text">URLをコピーして、リスナーに案内する場所へ貼り付けてください。</div>
+</section>
+
+<section class="section" id="adminBanSection">
+  <div class="section-title">🚫 接続BAN</div>
+  <div class="admin-row">
+    <input id="banIpInput" type="text" placeholder="例: 203.0.113.10">
+    <button class="btn" id="banIpAddBtn" type="button">追加</button>
+  </div>
+  <div class="admin-ban-list" id="banList"></div>
+  <div class="small-text">BANしたIPからの接続は拒否されます。</div>
+</section>
+
+<style>
+  #tab-admin > .section { padding: 14px; border: 1px solid #8883; border-radius: 8px; }
+  #tab-admin .admin-row { display: flex; gap: 8px; margin: 6px 0; }
+  #tab-admin .admin-row input { flex: 1; min-width: 0; max-width: 360px; }
+  #tab-admin .admin-ban-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+  #tab-admin .admin-ban-item { display: flex; align-items: center; gap: 8px; }
+  #tab-admin .admin-ban-item span { font-family: monospace; }
+</style>

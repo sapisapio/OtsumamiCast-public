@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>おつまみキャスト - スマホ確認</title>
+  <link rel="stylesheet" href="assets/stamp-monitor.css">
+  <link rel="stylesheet" href="assets/lan-monitor.css">
+</head>
+<body data-mode="both">
+  <header class="phone-bar">
+    <strong>おつまみキャスト</strong><span id="phoneConnection" role="status">PCへ接続中…</span>
+    <div class="phone-options">
+      <label>表示 <select id="phoneMode"><option value="both">レス＋スタンプ</option><option value="replies">レスだけ</option><option value="stamps">スタンプだけ</option></select></label>
+      <button id="phoneSmaller" type="button" aria-label="レスの文字を小さく">文字−</button>
+      <button id="phoneLarger" type="button" aria-label="レスの文字を大きく">文字＋</button>
+      <button id="phoneFullscreen" type="button" hidden>全画面</button>
+    </div>
+  </header>
+  <main class="phone-panels">
+    <section id="phoneStamps" class="phone-stamps"></section>
+    <section class="phone-replies-panel">
+      <header class="phone-replies-head"><h1 id="phoneThread">新着レス</h1><button id="phoneLatest" type="button" disabled>最新へ</button></header>
+      <div id="phoneReplies" class="phone-replies" tabindex="0"><p class="phone-empty">PCでスレッドを開くと、ここにレスが表示されます</p></div>
+    </section>
+  </main>
+  <script type="module" src="assets/lan-monitor/page.js"></script>
+</body>
+</html>

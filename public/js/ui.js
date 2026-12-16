@@ -4,7 +4,6 @@ import { initRoleSwitcher } from './ui/role-switcher.js';
 import { initHostControls } from './ui/host-controls.js';
 import { initViewerControls } from './ui/viewer-controls.js';
 import { initButtons } from './ui/buttons.js';
-import { initPlayerIfReady } from './player.js';
 
 /**
  * UI機能を初期化
@@ -50,23 +49,11 @@ function applyViewerOnlyUI() {
     hostBtn.style.opacity = '0.4';
   }
 }
-/**
- * プレイヤー初期化処理
- */
-function initPlayer() {
-  initPlayerIfReady();
-}
-
 // ページ読み込み時に初期化
 window.addEventListener('load', () => {
   console.log('[UI] Page loaded');
   initUI();
   applyViewerOnlyUI();
-  initPlayer();
-
-  window.addEventListener('otsumamiTabReady', () => {
-    initPlayerIfReady();
-  });
 
   // ===== リスナー専用：自動接続 =====
   if (window.OTSUNAMI_FORCE_VIEWER) {

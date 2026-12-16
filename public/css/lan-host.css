@@ -1,0 +1,18 @@
+.lan-dialog { width: min(640px, calc(100vw - 28px)); max-height: calc(100vh - 30px); margin: auto; padding: 22px; border: 1px solid #cbd7e7; border-radius: 14px; background: #fff; color: #22324b; overflow-y: auto; box-shadow: 0 20px 80px #0004; }
+.lan-dialog::backdrop { background: #15233788; }
+.lan-dialog [hidden] { display: none !important; }
+.lan-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.lan-dialog h2 { margin: 0; font-size: 20px; }
+.lan-dialog p { line-height: 1.8; margin: 10px 0; }
+.lan-dialog button, .lan-dialog select, .lan-dialog input { font: inherit; color: inherit; border: 1px solid #cbd7e7; background: #f5f8fc; padding: 8px 10px; border-radius: 7px; }
+.lan-dialog button { cursor: pointer; }
+.lan-dialog button:disabled { opacity: .45; cursor: default; }
+.lan-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+.lan-dialog-actions select { flex: 1; min-width: 200px; }
+.lan-dialog-status, .lan-dialog-note { font-size: 12px; color: #61738d; }
+.lan-dialog-connection { text-align: center; }
+.lan-dialog-connection img { display: block; width: 256px; height: 256px; margin: auto; background: white; }
+.lan-dialog-url { display: flex; gap: 8px; margin-top: 8px; }
+.lan-dialog-url input { flex: 1; min-width: 0; font-size: 12px; }
+body.dark-mode .lan-dialog { background: #222b38; color: #e0e8f5; }
+body.dark-mode .lan-dialog button, body.dark-mode .lan-dialog select, body.dark-mode .lan-dialog input { background: #2e3b4d; color: #e0e8f5; border-color: #52617a; }

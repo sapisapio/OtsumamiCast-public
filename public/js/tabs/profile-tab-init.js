@@ -3,7 +3,6 @@
 
 import { CONFIG } from '../constants.js';
 import {
-  applyFeatureToggles,
   applySkin,
   collectFreeFormItemsFromUI,
   createFreeFormItemId,
@@ -32,8 +31,6 @@ const EXTRA_ITEM_TYPES = {
 };
 
 let currentProfileConfig = null;
-let cachedInviteLink = '';
-let cachedBanList = [];
 
 /**
  * プロフィールタブの初期化
@@ -54,12 +51,13 @@ export async function initProfileTab() {
   // プロフィール設定を読み込み
   await loadProfileConfig();
 
-  // 招待リンクを初期化
-  await updateInviteLink();
-
-  await loadBanList();
-  
-
+  // 各タブで使う機能を切り替えたとき、こちらの控えも合わせる
+  window.addEventListener('otsumamiFeaturesChanged', (event) => {
+    const features = event?.detail?.features;
+    if (!features) return;
+    if (!currentProfileConfig) currentProfileConfig = { profile: {}, features: {} };
+    currentProfileConfig.features = features;
+  });
 
   window.addEventListener('hostingStateChanged', async (event) => {
     const hosting = event?.detail?.hosting;
@@ -131,9 +129,6 @@ function updateRoleUI() {
       input.classList.add('readonly');
     }
   });
-
-  updateInviteLink();
-  loadBanList();
 
   if (currentProfileConfig?.profile?.freeFormItems) {
     renderFreeFormItems({
@@ -246,9 +241,8 @@ function applyProfileConfig(config) {
     });
   }
   
-  // 機能設定
+  // 機能設定を反映する
   if (config.features) {
-    applyFeatureToggles(config.features);
     updateTabStates(config.features);
   }
   
@@ -318,142 +312,6 @@ function removeFreeFormItem(itemId) {
     isHost: true,
     onRemoveItem: removeFreeFormItem
   });
-}
-
-async function updateInviteLink() {
-  const input = document.getElementById('inviteLinkInput');
-  if (!input) return;
-
-  const role = window.state?.role || window.otsumamiRole || 'viewer';
-  if (role !== 'host') return;
-
-  const port = location.port || (location.protocol === 'https:' ? '443' : '80');
-  let host = location.hostname;
-
-  try {
-    const response = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
-    if (response.ok) {
-      const data = await response.json();
-      if (data?.ip) {
-        host = data.ip;
-      }
-    }
-  } catch (error) {
-    console.warn('[ProfileTab] グローバルIP取得に失敗:', error);
-  }
-
-  cachedInviteLink = `http://${host}:${port}`;
-  input.value = cachedInviteLink;
-}
-
-async function loadBanList() {
-  const role = window.state?.role || window.otsumamiRole || 'viewer';
-  if (role !== 'host') return;
-
-  try {
-    const response = await fetch('/api/profile-config/ban-list');
-    const data = await response.json();
-    if (data.success && Array.isArray(data.bannedIps)) {
-      cachedBanList = data.bannedIps;
-      renderBanList();
-    }
-  } catch (error) {
-    console.error('[ProfileTab] BANリスト取得失敗:', error);
-  }
-}
-
-function renderBanList() {
-  const list = document.getElementById('banList');
-  if (!list) return;
-
-  list.innerHTML = '';
-
-  if (!cachedBanList.length) {
-    const empty = document.createElement('div');
-    empty.className = 'ban-empty';
-    empty.textContent = 'BAN対象はありません';
-    list.appendChild(empty);
-    return;
-  }
-
-  cachedBanList.forEach((ip) => {
-    const item = document.createElement('div');
-    item.className = 'ban-item';
-
-    const label = document.createElement('span');
-    label.className = 'ban-ip';
-    label.textContent = ip;
-
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'ban-remove-btn';
-    removeBtn.textContent = '解除';
-    removeBtn.addEventListener('click', () => removeBanIp(ip));
-
-    item.appendChild(label);
-    item.appendChild(removeBtn);
-    list.appendChild(item);
-  });
-}
-
-async function addBanIp() {
-  const role = window.state?.role || window.otsumamiRole || 'viewer';
-  if (role !== 'host') return;
-
-  const input = document.getElementById('banIpInput');
-  if (!input) return;
-
-  const ip = input.value.trim();
-  if (!ip) return;
-
-  try {
-    const response = await fetch('/api/profile-config/ban-list', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ip })
-    });
-    const data = await response.json();
-    if (data.success && Array.isArray(data.bannedIps)) {
-      cachedBanList = data.bannedIps;
-      renderBanList();
-      input.value = '';
-      if (window.showToast) {
-        window.showToast('BANリストに追加しました', 'success');
-      }
-    } else if (window.showToast) {
-      window.showToast(data.message || 'BANリストの更新に失敗しました', 'error');
-    }
-  } catch (error) {
-    console.error('[ProfileTab] BAN追加失敗:', error);
-    if (window.showToast) {
-      window.showToast('BANリストの更新に失敗しました', 'error');
-    }
-  }
-}
-
-async function removeBanIp(ip) {
-  const role = window.state?.role || window.otsumamiRole || 'viewer';
-  if (role !== 'host') return;
-
-  try {
-    const response = await fetch(`/api/profile-config/ban-list/${encodeURIComponent(ip)}`, {
-      method: 'DELETE'
-    });
-    const data = await response.json();
-    if (data.success && Array.isArray(data.bannedIps)) {
-      cachedBanList = data.bannedIps;
-      renderBanList();
-      if (window.showToast) {
-        window.showToast('BANを解除しました', 'success');
-      }
-    } else if (window.showToast) {
-      window.showToast(data.message || 'BAN解除に失敗しました', 'error');
-    }
-  } catch (error) {
-    console.error('[ProfileTab] BAN解除失敗:', error);
-    if (window.showToast) {
-      window.showToast('BAN解除に失敗しました', 'error');
-    }
-  }
 }
 
 /**
@@ -641,9 +499,6 @@ async function saveLinkFromModal() {
 }
 
 /**
- * 機能トグルを適用
- */
-/**
  * 画像アップロード処理
  */
 async function handlePhotoUpload(event) {
@@ -750,17 +605,6 @@ function setupEventListeners() {
     });
   }
   
-  // 機能トグル（ホストのみ）
-  const toggles = document.querySelectorAll('.toggle-switch');
-  toggles.forEach(toggle => {
-    toggle.addEventListener('click', () => {
-      const role = window.state?.role || window.otsumamiRole || 'viewer';
-      if (role !== 'host') return; // リスナーは操作不可
-      
-      toggle.classList.toggle('active');
-    });
-  });
-  
   // 画像クリック（ホストのみ）
   const photoFrame = document.getElementById('profilePhotoFrame');
   const photoInput = document.getElementById('profilePhotoInput');
@@ -816,38 +660,6 @@ function setupEventListeners() {
     });
   }
 
-  const inviteCopyBtn = document.getElementById('inviteLinkCopyBtn');
-  if (inviteCopyBtn) {
-    inviteCopyBtn.addEventListener('click', async () => {
-      await updateInviteLink();
-      if (!cachedInviteLink) return;
-      try {
-        await navigator.clipboard.writeText(cachedInviteLink);
-        if (window.showToast) {
-          window.showToast('招待リンクをコピーしました', 'success');
-        }
-      } catch (error) {
-        if (window.showToast) {
-          window.showToast('コピーに失敗しました', 'error');
-        }
-      }
-    });
-  }
-
-  const banAddBtn = document.getElementById('banIpAddBtn');
-  if (banAddBtn) {
-    banAddBtn.addEventListener('click', addBanIp);
-  }
-
-  const banInput = document.getElementById('banIpInput');
-  if (banInput) {
-    banInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        addBanIp();
-      }
-    });
-  }
 }
 
 /**
@@ -890,12 +702,6 @@ async function saveProfile() {
       freeFormItems: collectFreeFormItemsFromUI(),
       links: currentLinks, // 既存のリンクを保持
       photo: currentPhoto // 既存の画像を保持
-    },
-    features: {
-      otsumami: document.getElementById('toggleOtsumami')?.classList.contains('active') ?? true,
-      stamps: document.getElementById('toggleStamps')?.classList.contains('active') ?? true,
-      ohinerimaki: document.getElementById('toggleOhinerimaki')?.classList.contains('active') ?? false,
-      vcast: document.getElementById('toggleVcast')?.classList.contains('active') ?? false
     }
   };
   
@@ -951,9 +757,6 @@ function broadcastProfileUpdate(config) {
   }
 }
 
-/**
- * タブの有効/無効を更新
- */
 /**
  * WebSocketメッセージハンドラを登録
  */

@@ -1,0 +1,19 @@
+<link rel="stylesheet" href="css/listener-poll.css">
+<link rel="stylesheet" href="css/participation.css">
+<section class="section participation-section" data-tab-feature-body aria-label="抽選">
+
+  <label id="drumOptionsField" class="participation-field">選択肢 <textarea id="drumOptions" rows="3" maxlength="1670" placeholder="1行に1件、最大10件"></textarea></label>
+  <div class="participation-row">
+    <button class="btn btn-primary" type="button" id="drumPrepare">候補を確認</button>
+    <button class="btn btn-primary" type="button" id="drumStart" hidden>候補を確定して開始</button>
+    <button class="btn" type="button" id="drumClear" hidden>下ろす</button>
+    <label><input type="checkbox" id="drumShowOnStream"> 表示部に出す</label>
+  </div>
+  <div id="drumWindow" class="covered-draw" hidden aria-label="抽選"></div>
+  <p class="small-text" id="drumStatus" role="status"></p>
+  <section id="drumOverlayPlace" class="overlay-place" hidden>
+    <h3 class="participation-settings-title">配信の画面の置き方</h3>
+    <div data-og-list></div>
+    <p data-og-status class="small-text" role="status"></p>
+  </section>
+</section>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- リスナー用の参加画面。配信者の案内した http://IP:ポート をブラウザで開くと、これが出る -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https: blob:; media-src 'self' https: blob:; connect-src 'self' ws: wss:; font-src 'self' data: https://cdnjs.cloudflare.com; frame-src 'none'; object-src 'none'; base-uri 'self';">
+  <title>おつまみキャスト - リスナー</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/dark-mode.css">
+  <link rel="stylesheet" href="css/theme-glitch.css">
+  <link rel="stylesheet" href="css/theme-vivid.css">
+  <style>
+    .listener-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+    .listener-head img { height: 26px; }
+    .listener-head .spacer { flex: 1; }
+    /* 誰のおつまみか。長い名前は途中で切る */
+    .listener-head .listener-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; font-size: 15px; }
+    .listener-head .listener-host[hidden] { display: none; }
+    .listener-join { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; }
+    .listener-join #connectBtn { font-size: 16px; padding: 8px 22px; }
+    .listener-join .hint { color: #888; font-size: 12px; }
+    /* 配信者が使っていないタブは、リスナーには薄く出さずに隠す */
+    .tabs .tab:disabled { display: none; }
+    /* 下の状態表示は配信者向けの言葉（キュー受付・部屋など）なので、リスナーには出さない。つながり具合は上の行に出る */
+    #statusBar { display: none; }
+    /* レス遊びの欄。出ているものが1つも無いときは場所を取らない */
+    #listenerGames { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; padding: 8px 12px; }
+    #listenerGames:not(:has(> :not([hidden]))) { display: none; }
+    /* リスナーが押して答えるのはアンケートだけなので、いちばん先に置く */
+    #listenerPollPanel { order: -1; }
+    /* 指で操作する画面では、アンケートの選択肢を押しやすい高さに */
+    @media (pointer: coarse) { #listenerPollPanel .poll-option { min-height: 40px; } }
+    /* スマホは16pxより小さい入力欄を押すと画面が勝手に拡大されるので、リスナーが書き込む欄は16pxにする */
+    @media (pointer: coarse) { #tab-ohinerimaki input[type="text"], #tab-ohinerimaki input[type="number"] { font-size: 16px; } }
+    @media (max-width: 600px) {
+      /* 誰のおつまみかが切れないよう、狭い画面ではロゴを小さくする */
+      .listener-head img { height: 18px; }
+      .listener-head { gap: 8px; }
+      /* 縦に積むとタブが画面の外へ押し出されるので、横に並べて指で送る。次の欄が少し見えるようにする */
+      #listenerGames { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 12px; padding-bottom: 10px; }
+      #listenerGames > * { flex: 0 0 auto; width: min(280px, calc(100vw - 56px)); max-width: none; max-height: min(55vh, 420px); overflow-y: auto; scroll-snap-align: start; }
+      /* タブ名を途中で折り返さず、入りきらなければ横に送る */
+      .tabs { padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+      .tabs .tab { flex: 0 0 auto; white-space: nowrap; padding: 10px 14px; }
+      .content { padding: 12px; }
+      #drawingPanel { margin: 8px 12px; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/drawing.css">
+  <link rel="stylesheet" href="css/reply-lottery.css">
+  <link rel="stylesheet" href="css/reply-slot.css">
+  <link rel="stylesheet" href="css/reply-pet.css">
+  <link rel="stylesheet" href="css/listener-poll.css">
+  <link rel="stylesheet" href="css/participation.css">
+  <link rel="stylesheet" href="css/display-card.css">
+  <link rel="stylesheet" href="css/topic-gacha.css">
+  <link rel="stylesheet" href="css/expedition.css">
+  <link rel="stylesheet" href="css/break-notice.css">
+</head>
+<body data-stamp-workspace>
+  <div class="listener-head">
+    <img id="logo" src="assets/title.png" alt="おつまみキャスト">
+    <span id="listenerHostName" class="listener-host" hidden></span>
+    <span class="spacer"></span>
+    <button class="btn btn-small" id="themeToggle" type="button" title="見た目を切り替え">🌓</button>
+  </div>
+
+  <!-- 開いたらすぐ配信者に繋ぎ、切れたら自動で繋ぎ直す。ボタンは繋ぐ処理の呼び出し口として置くだけ（表示しない） -->
+  <div class="connection-line active listener-join" id="viewerConnectionLine">
+    <button class="btn btn-primary" id="connectBtn" type="button" hidden>参加する</button>
+    <span id="joinState" class="hint">接続中…</span>
+  </div>
+  <div id="breakNoticePanel" class="break-notice" hidden role="status" aria-label="配信者からのお知らせ"></div>
+
+  <!-- レス遊びの欄。スマホでは横に並べて、指で横に送る（タブが下へ押し出されないように） -->
+  <div id="listenerGames" class="listener-games">
+    <div id="replyLotteryPanel" class="reply-lottery" hidden aria-label="レスごとの抽選結果"></div>
+    <div id="replySlotPanel" class="reply-slot" hidden aria-label="レス連動ミニスロット"></div>
+    <div id="replyPetPanel" class="reply-pet" hidden aria-label="レスで育つおつまみっこ"></div>
+    <div id="matchingPanel" class="listener-poll" hidden aria-label="募集"></div>
+    <div id="listenerPollPanel" class="listener-poll" hidden aria-label="投票"></div>
+    <div id="topicGachaPanel" class="topic-gacha" hidden aria-label="今の話題"></div>
+    <div id="expeditionPanel" class="expedition" hidden aria-label="おつまみ遠征隊"></div>
+  </div>
+  <form id="talkDeckSubmission" class="talk-deck-submission" hidden>
+    <input id="talkDeckText" type="text" maxlength="120" required aria-label="配信者に送る話題" placeholder="配信者に話題を送る">
+    <button id="talkDeckSend" type="submit" class="btn">送る</button>
+    <span id="talkDeckResult" class="small-text" role="status"></span>
+  </form>
+  <div id="tabArea">
+  <div class="tabs">
+    <!-- 案内はリスナーの画面だけ。毎回ここから開く -->
+    <button class="tab active" data-tab="guide" id="guideTab">案内</button>
+    <button class="tab" data-tab="profile" id="profileTab">プロフ</button>
+    <button class="tab" data-tab="otsumami" id="otsumamiTab">動画</button>
+    <button class="tab" data-tab="stamps" id="stampsTab">スタンプ</button>
+    <button class="tab" data-tab="drawing" id="drawingTab">お絵かき</button>
+    <button class="tab" data-tab="ohinerimaki" id="ohinerimakiTab" disabled style="opacity: 0.3;">おひねり</button>
+  </div>
+
+  <div class="content">
+    <div id="tab-guide" class="tab-pane" style="display:block;"></div>
+    <div id="tab-profile" class="tab-pane" style="display:none;"></div>
+    <div id="tab-otsumami" class="tab-pane" style="display:none;"></div>
+    <div id="tab-drawing" class="tab-pane" style="display:none;"></div>
+    <div id="tab-stamps" class="tab-pane" style="display: none;"></div>
+    <div id="tab-ohinerimaki" class="tab-pane" style="display: none;"></div>
+  </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <span id="status">ステータス: 未接続</span>
+  </div>
+
+  <script src="js/prefs.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/theme-switcher.js"></script>
+  <script type="module" src="js/ui.js"></script>
+  <script type="module" src="js/stamps.js"></script>
+  <script type="module" src="js/tabs/tab-manager.js"></script>
+
+  <script src="js/listener-page.js"></script>
+  <script src="js/drawing-pixels.js"></script>
+  <script src="js/drawing-board.js"></script>
+  <script src="js/drawing-local.js"></script>
+  <script src="js/drawing-client.js"></script>
+  <script type="module" src="js/vendor/vanilla-colorful-0.7.2/hex-color-picker.js"></script>
+  <script src="js/reply-lottery-view.js"></script>
+  <script src="js/reply-lottery-client.js"></script>
+  <script src="js/reply-slot-view.js"></script>
+  <script src="js/reply-slot-client.js"></script>
+  <script src="js/reply-pet-view.js"></script>
+  <script src="js/reply-pet-client.js"></script>
+  <script src="js/listener-poll-view.js"></script>
+  <script src="js/listener-poll-client.js"></script>
+  <script src="js/matching-view.js"></script>
+  <script src="js/matching-client.js"></script>
+  <script src="js/topic-gacha-view.js"></script>
+  <script src="js/topic-gacha-client.js"></script>
+  <script src="js/expedition-view.js"></script>
+  <script src="js/expedition-client.js"></script>
+  <script src="js/break-notice-view.js"></script>
+  <script src="js/break-notice-client.js"></script>
+</body>
+</html>

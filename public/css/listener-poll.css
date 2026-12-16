@@ -1,0 +1,15 @@
+.listener-poll[hidden] { display: none !important; }
+.listener-poll { width: 280px; max-width: 100%; box-sizing: border-box; background: #eff6ffee; color: #1e3a8a; border: 1px solid #93c5fd; border-radius: 12px; padding: 10px; font: 12px sans-serif; }
+.poll-title { font-size: 11px; color: #1d4ed8; }
+.poll-question { font-weight: bold; font-size: 14px; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.poll-options { display: flex; flex-direction: column; gap: 4px; }
+.poll-option { position: relative; display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 3px 8px; border: 1px solid #bfdbfe; border-radius: 8px; background: #fff; color: inherit; font: inherit; text-align: left; overflow: hidden; }
+button.poll-option { cursor: pointer; }
+button.poll-option:hover, button.poll-option:focus-visible { border-color: #3b82f6; }
+.poll-option.is-mine { border-color: #2563eb; font-weight: bold; }
+.poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: #bfdbfe; transition: width .4s ease-out; }
+.poll-label { position: relative; flex: 1; overflow-wrap: anywhere; }
+.poll-count { position: relative; font-size: 11px; white-space: nowrap; }
+.poll-foot { margin-top: 6px; font-size: 10px; color: #1e40af; }
+/* 配信の画面では押せない */
+#replyGamesOverlay .listener-poll:not(.overlay-card-dismissable) { pointer-events: none; }

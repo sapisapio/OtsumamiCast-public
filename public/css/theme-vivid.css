@@ -1,3 +1,4 @@
+/* プロフィールの内側は、各スキンが持つ配色・装飾を優先する。 */
 /* ===== ビビッドモード（ゲーマー女子向け） ===== */
 
 body.theme-vivid {
@@ -106,52 +107,52 @@ body.theme-vivid .tab.active {
 }
 
 /* コンテンツ */
-body.theme-vivid .content {
+body.theme-vivid .content:not(:where(#tab-profile, #tab-profile *)) {
   background: transparent;
 }
 
-body.theme-vivid .btn {
+body.theme-vivid .btn:not(:where(#tab-profile, #tab-profile *)) {
   background: linear-gradient(135deg, #ffb3d9 0%, #c9b3ff 100%);
   color: #ffffff;
   border: none;
   box-shadow: 0 2px 10px rgba(255, 179, 217, 0.3);
 }
 
-body.theme-vivid .btn:hover {
+body.theme-vivid .btn:hover:not(:where(#tab-profile, #tab-profile *)) {
   box-shadow: 0 4px 15px rgba(255, 179, 217, 0.5);
   transform: translateY(-1px);
 }
 
-body.theme-vivid .btn-primary {
+body.theme-vivid .btn-primary:not(:where(#tab-profile, #tab-profile *)) {
   background: linear-gradient(135deg, #ff6bb5 0%, #b99eff 100%);
 }
 
-body.theme-vivid .btn-danger {
+body.theme-vivid .btn-danger:not(:where(#tab-profile, #tab-profile *)) {
   background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
 }
 
-body.theme-vivid input[type="text"],
-body.theme-vivid select {
+body.theme-vivid input[type="text"]:not(:where(#tab-profile, #tab-profile *)),
+body.theme-vivid select:not(:where(#tab-profile, #tab-profile *)) {
   background: rgba(255, 255, 255, 0.9);
   color: #5a3d5c;
   border: 1px solid rgba(255, 158, 205, 0.3);
   backdrop-filter: blur(10px);
 }
 
-body.theme-vivid input[type="text"]:focus,
-body.theme-vivid select:focus {
+body.theme-vivid input[type="text"]:focus:not(:where(#tab-profile, #tab-profile *)),
+body.theme-vivid select:focus:not(:where(#tab-profile, #tab-profile *)) {
   border-color: #ff6bb5;
   box-shadow: 0 0 15px rgba(255, 107, 181, 0.3);
 }
 
-body.theme-vivid .drop-zone {
+body.theme-vivid .drop-zone:not(:where(#tab-profile, #tab-profile *)) {
   background: rgba(255, 255, 255, 0.8);
   border-color: rgba(255, 158, 205, 0.5);
   color: #9a7a9c;
   backdrop-filter: blur(10px);
 }
 
-body.theme-vivid .drop-zone:hover {
+body.theme-vivid .drop-zone:hover:not(:where(#tab-profile, #tab-profile *)) {
   background: rgba(255, 179, 217, 0.3);
   box-shadow: 0 4px 15px rgba(255, 107, 181, 0.3);
 }
@@ -164,32 +165,6 @@ body.theme-vivid .status-bar {
   backdrop-filter: blur(10px);
 }
 
-body.theme-vivid .label {
+body.theme-vivid .label:not(:where(#tab-profile, #tab-profile *)) {
   color: #7a5a7c;
-}
-
-/* YouTube風バー */
-body.theme-vivid.minimum-mode #youtubeStyleBar {
-  background: linear-gradient(90deg, #ff9ecd 0%, #b99eff 50%, #9ed4ff 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-body.theme-vivid.minimum-mode #youtubeStyleBar button {
-  color: #ffffff;
-}
-
-body.theme-vivid.minimum-mode #youtubeStyleBar button:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-body.theme-vivid.minimum-mode #youtubeStyleBar .yt-url-input {
-  background: rgba(255, 255, 255, 0.9);
-  color: #5a3d5c;
-  border-color: rgba(255, 255, 255, 0.5);
-}
-
-body.theme-vivid.minimum-mode #youtubeStyleBar .yt-drop-zone {
-  background: rgba(255, 255, 255, 0.8);
-  border-color: rgba(255, 255, 255, 0.5);
-  color: #9a7a9c;
 }

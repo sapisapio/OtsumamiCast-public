@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- 動画スタンプの下ごしらえ（大きさ・長さの読み取り、サムネイル、音量の計測）をする見えない画面。
+       ffmpeg の代わりに、Electron（Chromium）の動画と音声の部品を使う -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; media-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; object-src 'none';">
+  <title>media worker</title>
+</head>
+<body>
+  <script src="js/media-worker.js"></script>
+</body>
+</html>

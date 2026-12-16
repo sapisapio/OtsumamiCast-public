@@ -16,8 +16,8 @@
 
 ```bash
 # 1. リポジトリをクローン
-git clone https://github.com/sapisapio/OtsumamiCast.git
-cd OtsumamiCast
+git clone https://github.com/sapisapio/OtsumamiCast-public.git
+cd OtsumamiCast-public
 
 # 2. 依存パッケージをインストール
 npm install

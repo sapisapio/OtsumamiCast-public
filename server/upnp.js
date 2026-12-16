@@ -1,6 +1,6 @@
 const fs = require('fs').promises;
 const path = require('path');
-const natUpnp = require('nat-upnp');
+const { UpnpClient } = require('./upnp-client');
 
 const formatUpnpError = (error) => {
   if (!error) {
@@ -37,9 +37,7 @@ const formatUpnpError = (error) => {
 
 class UPnPManager {
   constructor(options = {}) {
-    this.client = natUpnp.createClient({
-      timeout: 5000
-    });
+    this.client = options.client || new UpnpClient({ timeout: 5000 });
     this.publicPort = options.publicPort || 7244;
     this.privatePort = options.privatePort || 7244;
     this.ttl = typeof options.ttl === 'number' ? options.ttl : 0;
@@ -97,6 +95,22 @@ class UPnPManager {
       if (error.code !== 'ENOENT') {
         console.error('? UPnP: 状態ファイル読み込み失敗:', error);
       }
+    }
+    // ★ M2対策 (2026-10-26): 前回セッションが強制終了などで cleanup を
+    // 経由せずに終わると、TTL=0 のマッピングがルーターに恒久残留する
+    // （正常終了時は closePort → persistState(false) で this.hasOpened は
+    // false になるため、ここに来るのは「未完了終了」の後だけ）。
+    // サーバー listen 前に一度 unmap を試して状態を清算する。
+    // マッピング自体が無い場合（IGDエラー714等）は失敗ログに留めて起動を継続。
+    if (this.hasOpened && !this.mappedPort) {
+      try {
+        await this.callClient('portUnmapping', { public: this.publicPort });
+        console.log(`♻️ UPnP: 前回セッションの残留ポートマッピング (${this.publicPort}) を回収しました`);
+      } catch (error) {
+        console.warn(`♻️ UPnP: 残留マッピングの回収を試行（未開放 or ルーター応答不能 — 続行）: ${formatUpnpError(error)}`);
+      }
+      this.hasOpened = false;
+      await this.persistState();
     }
   }
 
@@ -217,6 +231,11 @@ class UPnPManager {
       if (this.mappedPort === port) {
         this.mappedPort = null;
       }
+      // ★ M2対策 (2026-10-26): 正常クローズ時は開放状態を false で永続化する。
+      // これで hasOpened=true の残存は「cleanup を経ていない終了」の証明となり、
+      // initialize() の起動時回収の発火条件が正確になる。
+      this.hasOpened = false;
+      await this.persistState();
 
       console.log(`? UPnP: ポート ${port} を閉鎖しました`);
 

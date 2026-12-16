@@ -15,6 +15,10 @@ class URLValidator {
     
     try {
       const urlObj = new URL(url);
+      // ★ https: スキーム必須（http/その他のスキームは従来の startsWith 検査と
+      // 同等に拒否する。downloadFromDiscord は https.get 固定だが、
+      // 判定結果を呼び出し側契約と厳密に一致させる）
+      if (urlObj.protocol !== 'https:') return false;
       // Discord CDN ドメイン
       return urlObj.hostname === 'cdn.discordapp.com' || 
              urlObj.hostname === 'media.discordapp.net';

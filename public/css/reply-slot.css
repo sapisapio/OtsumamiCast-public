@@ -1,0 +1,16 @@
+.reply-slot[hidden] { display: none !important; }
+.reply-slot { width: 252px; max-width: 100%; box-sizing: border-box; background: #172554ef; color: #f8fafc; padding: 10px; border: 1px solid #64748b; border-radius: 10px; font: 12px sans-serif; pointer-events: none; }
+.slot-title { font-weight: bold; margin-bottom: 7px; }
+.slot-reels { display: flex; gap: 5px; background: #0f172a; padding: 5px; border-radius: 5px; overflow: hidden; }
+.slot-reel { display: inline-flex; justify-content: center; align-items: center; flex: 1; height: 38px; min-width: 0; background: linear-gradient(#cbd5e1,#fff 40%,#cbd5e1); color: #111827; font: bold 26px sans-serif; border-radius: 3px; }
+.slot-result { margin-top: 7px; font-weight: bold; min-height: 16px; }
+.slot-total { margin-top: 4px; font-size: 10px; color: #cbd5e1; }
+.slot-recent { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.slot-history { font-size: 9px; padding: 2px; background: #ffffff18; border-radius: 3px; }
+.slot-history-win { background: #fbbf2455; }
+.slot-win .slot-result { color: #fde68a; }
+.is-spinning .slot-reel { animation: slot-turn .15s linear 3; }
+.is-spinning .slot-reel:nth-child(2) { animation-iteration-count: 4; }
+.is-spinning .slot-reel:nth-child(3) { animation-iteration-count: 5; }
+@keyframes slot-turn { 0% { transform: translateY(-10px); filter: blur(1px); } 100% { transform: translateY(10px); filter: blur(1px); } }
+#replyGamesOverlay, .reply-games-corner { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100vw - 24px); pointer-events: none; }

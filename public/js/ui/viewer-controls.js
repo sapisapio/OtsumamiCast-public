@@ -1,7 +1,7 @@
 // ===== リスナー用UI制御 =====
 
 import { state } from '../main.js';
-import { connectWs, loadYP, refreshView } from '../websocket.js';
+import { connectWs, loadYP } from '../websocket.js';
 import { showMessage } from '../utils.js';
 import { MESSAGES } from '../constants.js';
 
@@ -11,9 +11,6 @@ import { MESSAGES } from '../constants.js';
 export function initViewerControls() {
   initYpButtons();
   initCustomIpButton();
-  initOffsetSlider();
-  initRefreshButton();
-  window.addEventListener('otsumamiTabReady', initRefreshButton);
   
   console.log('[ViewerControls] Initialized');
 }
@@ -53,31 +50,4 @@ function initCustomIpButton() {
     }
     connectWs(customIp);
   });
-}
-
-/**
- * ディレイスライダー
- */
-function initOffsetSlider() {
-  const offsetSlider = document.getElementById('offsetSlider');
-  const offsetLabel = document.getElementById('offsetLabel');
-  
-  if (!offsetSlider || !offsetLabel) return;
-  
-  offsetSlider.addEventListener('input', () => {
-    state.viewerOffsetSec = parseInt(offsetSlider.value, 10);
-    offsetLabel.textContent = state.viewerOffsetSec + ' 秒';
-  });
-}
-
-/**
- * リフレッシュボタン
- */
-function initRefreshButton() {
-  const refreshBtn = document.getElementById('refreshBtn');
-  
-  if (!refreshBtn || refreshBtn.dataset.refreshBound) return;
-  refreshBtn.dataset.refreshBound = 'true';
-  
-  refreshBtn.addEventListener('click', refreshView);
 }

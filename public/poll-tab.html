@@ -1,0 +1,45 @@
+<link rel="stylesheet" href="css/listener-poll.css">
+<link rel="stylesheet" href="css/participation.css">
+<link rel="stylesheet" href="css/display-card.css">
+<div>
+<section class="section participation-section" id="listenerPollHost" aria-label="投票">
+
+  <p id="listenerPollOff" class="small-text" hidden>投票を利用できません。</p>
+  <div id="listenerPollBody" hidden>
+    <p id="listenerPollStatus" class="small-text" role="status"></p>
+    <div id="listenerPollCurrent" hidden>
+      <div id="listenerPollPreview" class="listener-poll"></div>
+      <div class="participation-row">
+        <label><input type="checkbox" id="listenerPollShowCurrent"> 表示部に出す</label>
+        <label id="listenerPollCountCurrentRow"><input type="checkbox" id="listenerPollCountCurrent"> 投票中の得票数を表示部に出す</label>
+        <button id="listenerPollClose" type="button" class="btn">締め切る</button>
+        <button id="listenerPollClear" type="button" class="btn">下ろす</button>
+      </div>
+    </div>
+    <form id="listenerPollForm">
+      <label class="participation-field">題目 <input id="listenerPollQuestion" type="text" maxlength="100" placeholder="例：次に何を遊ぶ？" required></label>
+      <div id="listenerPollOptions" class="poll-host-options"></div>
+      <div class="participation-row"><button id="listenerPollAddOption" type="button" class="btn">選択肢を追加</button></div>
+      <div class="participation-row">
+        <button id="listenerPollStart" type="submit" class="btn btn-primary">投票を開始</button>
+        <label><input id="listenerPollOnStream" type="checkbox"> 表示部に出す</label>
+      </div>
+      <div class="participation-row">
+        <label>締め切り <select id="listenerPollCloseMode"><option value="manual">手動</option><option value="time">日時を指定</option></select></label>
+        <input id="listenerPollCloseAt" type="datetime-local" aria-label="締め切り日時" hidden>
+      </div>
+      <div class="participation-row">
+        <label>リスナー画面の得票数 <select id="listenerPollResults"><option value="closed">締め切り後に公開</option><option value="always">投票中も公開</option></select></label>
+        <label><input type="checkbox" id="listenerPollStreamCounts"> 投票中の得票数を表示部に出す</label>
+      </div>
+      <p class="small-text">同じ投票は1回線につき1票。アプリが起動していれば配信外でも投票できます。</p>
+    </form>
+    <section id="listenerPollHistoryBox"><h3 class="participation-settings-title">過去の結果</h3><div id="listenerPollHistory"></div></section>
+    <section id="pollOverlayPlace" class="overlay-place" hidden>
+      <h3 class="participation-settings-title">配信の画面の置き方</h3>
+      <div data-og-list></div>
+      <p data-og-status class="small-text" role="status"></p>
+    </section>
+  </div>
+</section>
+</div>

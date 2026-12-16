@@ -1,0 +1,65 @@
+<link rel="stylesheet" href="css/drawing.css">
+<section id="drawingHost" class="drawing-panel" hidden>
+  <div class="drawing-acceptance" data-drawing-acceptance>
+    <label class="feature-switch"><input id="drawingAllowed" type="checkbox" role="switch"><i aria-hidden="true"></i>全体お絵かき</label>
+    <label class="feature-switch"><input id="drawingStampsAllowed" type="checkbox" role="switch"><i aria-hidden="true"></i>お絵かきスタンプ</label>
+  </div>
+  <div class="drawing-tools">
+    <label for="drawingMaxWatchers">全体お絵かきの最大入室数 <input id="drawingMaxWatchers" type="number" min="1" max="32" step="1" value="32" required disabled> 人</label>
+    <button id="drawingCapture" type="button" class="btn" disabled>いまの絵を残す</button>
+    <button id="drawingClear" type="button" class="btn" disabled>共有の絵をすべて消す</button>
+  </div>
+  <canvas id="drawingHostCanvas" class="drawing-canvas drawing-host-canvas" width="768" height="512" aria-label="共有の絵（確認用）"></canvas>
+  <span id="drawingHostStatus" class="small-text" role="status">準備中</span>
+  <p class="small-text">描くときはリスナー画面を開いてください。</p>
+  <section id="drawingHistory" class="drawing-history" aria-labelledby="drawingHistoryTitle">
+    <h3 id="drawingHistoryTitle">お絵かき履歴</h3>
+    <p class="small-text">共有の絵は10分ごと、全消去・配信終了前に変化があれば仮保存します。履歴は各20件までです。</p>
+    <div class="drawing-tools" aria-label="履歴の種類">
+      <button type="button" class="btn" data-drawing-history="shared" aria-pressed="true">共有の絵</button>
+      <button type="button" class="btn" data-drawing-history="stamps" aria-pressed="false">届いたお絵かきスタンプ</button>
+    </div>
+    <p id="drawingHistoryEmpty" class="small-text" hidden>保存された履歴はありません。</p>
+    <div id="drawingHistoryList" class="drawing-history-list" aria-label="仮保存した絵"></div>
+    <div id="drawingHistoryPreview" class="drawing-history-preview" aria-label="選んだ絵"></div>
+    <div class="drawing-tools">
+      <button type="button" class="btn" id="drawingHistoryAction" disabled>PNGで保存</button>
+      <button type="button" class="btn" id="drawingHistoryFolder">保存先を開く</button>
+    </div>
+    <span id="drawingHistoryStatus" class="small-text" role="status"></span>
+  </section>
+</section>
+<div id="drawingListener" hidden>
+  <div class="drawing-modes paint" aria-label="お絵かきの種類">
+    <button class="paint-action" type="button" data-drawing-mode="shared" aria-pressed="true">全体お絵かき</button>
+    <button class="paint-action" type="button" data-drawing-mode="personal" aria-pressed="false">お絵かきスタンプ</button>
+  </div>
+  <section id="sharedDrawingSection" class="drawing-panel drawing-section paint">
+    <div class="paint-head">
+      <h3>全体お絵かき</h3>
+      <button id="drawingRoomButton" type="button" class="paint-action paint-room" aria-controls="drawingRoomContent" aria-expanded="false" disabled>入室する</button>
+      <span id="drawingWho" class="paint-who"></span>
+    </div>
+    <span id="drawingStatus" class="small-text" role="status"></span>
+    <div id="drawingRoomContent" hidden>
+      <div class="paint-ribbon" id="drawingToolbar" data-layers="true"></div>
+      <div class="paint-stage">
+        <div class="drawing-surface"><canvas id="drawingCanvas" class="drawing-canvas" width="768" height="512" tabindex="0" aria-label="全員で描く共有キャンバス"></canvas><canvas id="drawingPreview" class="drawing-preview" width="768" height="512" aria-hidden="true"></canvas><canvas id="drawingUpperCover" class="drawing-preview" width="768" height="512" aria-hidden="true" hidden></canvas><span id="drawingCursor" class="drawing-brush-cursor" aria-hidden="true" hidden></span></div>
+      </div>
+      <div class="paint-statusbar" id="drawingStatusbar"></div>
+      <p class="small-text">キャンバスは透明から始まり、透明な所は格子で表示します。消しゴムは選んでいる面を透明に戻します。バケツは前面と背面を重ねた見た目で範囲を決め、選んでいる面を塗ります。</p>
+    </div>
+  </section>
+  <section id="personalDrawingSection" class="drawing-panel drawing-section paint" hidden>
+    <div class="paint-head"><h3>お絵かきスタンプ</h3></div>
+    <div class="paint-ribbon" id="personalToolbar"></div>
+    <div class="paint-stage">
+      <div class="drawing-surface personal"><canvas id="personalCanvas" class="drawing-canvas" width="512" height="512" tabindex="0" aria-label="自分だけのスタンプ作成キャンバス"></canvas><span id="personalCursor" class="drawing-brush-cursor" aria-hidden="true" hidden></span></div>
+    </div>
+    <div class="paint-statusbar" id="personalStatusbar"></div>
+    <div class="paint-actions"><button id="personalStamp" type="button" class="paint-action" disabled>完成した絵をスタンプ送信</button><button id="personalClear" type="button" class="paint-action">新しい白紙にする</button></div>
+    <span id="personalStatus" class="small-text" role="status"></span><span id="personalNotice" class="small-text" role="status"></span>
+    <p class="small-text">このブラウザの中だけで描き、完成した絵を送る時だけ画像として送ります。色は自由に選べ、線の数に上限はありません。透明な下地から始まり、描いていない所は透明のまま送ります（白い紙にしたいときは白のバケツで塗ってください）。作成中の絵は再読込で消えます。送信は同じ回線で10秒に1回までです。</p>
+  </section>
+  <p class="small-text paint-keys">キー：B ペン／E 消しゴム／G バケツ／I スポイト／X 色1と色2を入れ替え／[ ] 太さ／Ctrl+Z 戻す／Ctrl+Y 進む／Alt を押しながらクリックでスポイト。右ボタンで描くと色2になります。</p>
+</div>

@@ -1,0 +1,148 @@
+<!-- asobi-tab.html -->
+<!-- あそびタブ（配信者のアプリだけ。リスナーの画面には出さない）。新着レスで動くゲームの管理 -->
+<section id="asobiOverlayPlace" class="section host-only-ui" hidden>
+  <details><summary>配信の画面の置き方</summary>
+    <div data-og-list></div>
+    <p data-og-status class="small-text" role="status"></p>
+  </details>
+</section>
+<template id="shelvedLotteryAndSlot">
+<link rel="stylesheet" href="css/reply-lottery.css">
+<section id="replyLotteryHost" class="section host-only-ui" hidden>
+  <details><summary>レス連動のガラガラ抽選</summary>
+    <label><input id="replyLotteryAllowed" type="checkbox"> 新着レスごとに抽選する</label>
+    <div id="replyLotteryStatus" class="small-text" role="status">停止中</div>
+    <div id="replyLotteryPreview" class="reply-lottery" hidden></div>
+    <div class="lottery-weights">
+      <div class="lottery-weights-title">色ごとの出やすさ（数字の割合で出ます）</div>
+      <div id="replyLotteryWeights" class="lottery-weights-grid"></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px"><button id="replyLotteryWeightsSave" type="button" class="btn">確率を保存</button><button id="replyLotteryWeightsReset" type="button" class="btn">初めの値に戻す</button><span id="replyLotteryWeightsStatus" class="small-text" role="status"></span></div>
+    </div>
+    <p class="small-text">レスビューワで開いた後の新着レスが対象です。停止中のレスは抽選せず、ホスト終了・再起動でOFF。大量に来たときは全件抽選し、表示は直近を優先します。</p>
+  </details>
+</section>
+<link rel="stylesheet" href="css/reply-slot.css">
+<section id="replySlotHost" class="section host-only-ui" hidden>
+  <details><summary>レス連動ミニスロット</summary>
+    <label><input id="replySlotAllowed" type="checkbox"> 新着レスごとに1回転する</label>
+    <div id="replySlotStatus" class="small-text" role="status">停止中</div>
+    <div id="replySlotPreview" class="reply-slot" hidden></div>
+    <p class="small-text">5種類の絵柄が3つそろうと当たり、2つでペア。ガラガラ抽選とは別にON/OFFできます。過去レスと停止中のレスは対象外。大量受信時は全件抽選し、表示は直近を優先します。ホスト終了・再起動でOFF。</p>
+  </details>
+</section>
+</template>
+<link rel="stylesheet" href="css/reply-pet.css">
+<section id="replyPetHost" class="section host-only-ui" hidden>
+  <details open><summary>レスで育つおつまみっこ（お試し）</summary>
+    <label><input id="replyPetAllowed" type="checkbox"> 新着レスで育てる・表示する</label>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:8px 0"><label>名前 <input id="replyPetName" type="text" maxlength="32" style="width:160px"></label><button id="replyPetRename" type="button" class="btn">名前を保存</button><button id="replyPetSave" type="button" class="btn">今すぐ保存・再試行</button></div>
+    <div id="replyPetStatus" class="small-text" role="status">準備中</div>
+    <div id="replyPetPreview" class="reply-pet" hidden></div>
+    <p class="small-text">新着レスで1XP。10/50/200/1000XPで進化します。コメントの先頭に !ごはん・!あそぶ・!なでる でお世話。停止・配信終了でも成長は保存し、次の配信へ引き継ぎます。初回の過去レスと停止中のレスは対象外。休んでいる間に弱ったり死んだりはしません。</p>
+  </details>
+</section>
+<link rel="stylesheet" href="css/expedition.css">
+<section id="expeditionHost" class="section host-only-ui" hidden>
+  <details open><summary>おつまみ遠征隊（お試し）</summary>
+    <label><input id="expeditionTrialEnabled" type="checkbox" disabled> おつまみ遠征隊を使う</label>
+    <div id="expeditionOff" class="small-text">停止中</div>
+    <div id="expeditionMessage" class="small-text" role="alert"></div>
+    <div id="expeditionBody" hidden>
+      <div id="expeditionPreview" class="expedition"></div>
+      <div id="expeditionStatus" class="small-text exp-host-status" role="status"></div>
+      <div id="expeditionBag" class="small-text exp-host-bag"></div>
+      <div class="topic-host-title">仲間（ホストを開始する前か、解除したあとに入れ替え）</div>
+      <div id="expeditionParty" class="poll-host-row"></div>
+      <div id="expeditionMembers" class="small-text"></div>
+      <details><summary>最近の出来事</summary>
+        <label><input id="expeditionShowLog" type="checkbox"> 配信の画面とリスナー画面にも小さく出す</label>
+        <div id="expeditionLog" class="small-text exp-host-log"></div>
+      </details>
+      <details><summary>図鑑</summary><div id="expeditionDex" class="exp-host-dex"></div></details>
+    </div>
+    <p class="small-text">ホスト中は勝手に進みます。新着レスで援護、静かな間は力がたまります。主人公は Vcast の画像です。</p>
+  </details>
+</section>
+<template id="shelvedNoticeAndPoll">
+<link rel="stylesheet" href="css/break-notice.css">
+<section id="breakNoticeHost" class="section host-only-ui" hidden>
+  <details><summary>休憩・お知らせ（お試し）</summary>
+    <div id="breakNoticeOff" class="small-text">設定タブの「お試し機能」でオンにすると使えます。</div>
+    <div id="breakNoticeBody" hidden>
+      <div id="breakNoticePreview" class="break-notice"></div>
+      <div id="breakNoticeStatus" class="small-text" role="status"></div>
+      <div class="poll-host-field"><label for="breakNoticeText">文言</label><input id="breakNoticeText" type="text" maxlength="40" placeholder="例：休憩中"></div>
+      <div id="breakNoticePresets" class="poll-host-row"></div>
+      <div class="poll-host-row">
+        <label>時間 <select id="breakNoticeMinutes"><option value="0">数えない</option><option value="1">1分</option><option value="3">3分</option><option value="5" selected>5分</option><option value="10">10分</option><option value="15">15分</option><option value="20">20分</option><option value="30">30分</option><option value="45">45分</option><option value="60">1時間</option><option value="90">1時間30分</option><option value="120">2時間</option></select></label>
+        <button id="breakNoticeShow" type="button" class="btn">出す</button><button id="breakNoticeClear" type="button" class="btn">下ろす</button>
+      </div>
+      <label><input id="breakNoticeOnStream" type="checkbox"> 配信の画面に出す</label>
+      <div class="poll-host-row"><button id="breakNoticeAddPreset" type="button" class="btn btn-small">今の文言をよく使う文言に足す</button></div>
+    </div>
+    <p class="small-text">リスナー画面にも出ます。時間になっても、下ろすまで文言は残ります。</p>
+  </details>
+</section>
+<link rel="stylesheet" href="css/listener-poll.css">
+<section id="listenerPollHost" class="section host-only-ui" hidden>
+  <details><summary>アンケート（お試し）</summary>
+    <div id="listenerPollOff" class="small-text">設定タブの「お試し機能」でオンにすると使えます。</div>
+    <div id="listenerPollBody" hidden>
+      <div id="listenerPollStatus" class="small-text" role="status"></div>
+      <div id="listenerPollCurrent" hidden>
+        <div id="listenerPollPreview" class="listener-poll"></div>
+        <div class="row poll-host-row"><button id="listenerPollClose" type="button" class="btn">締め切る</button><button id="listenerPollClear" type="button" class="btn">下ろす</button></div>
+      </div>
+      <div id="listenerPollForm">
+        <label class="poll-host-field">質問 <input id="listenerPollQuestion" type="text" maxlength="100" placeholder="例：次の配信内容は？"></label>
+        <div id="listenerPollOptions" class="poll-host-options"></div>
+        <button id="listenerPollAddOption" type="button" class="btn">＋ 選択肢</button>
+        <div class="poll-host-row">
+          <label>締め切り <select id="listenerPollCloseMode"><option value="manual">手で締める</option><option value="time">日時を決める</option></select></label>
+          <input id="listenerPollCloseAt" type="datetime-local" hidden>
+        </div>
+        <div class="poll-host-row">
+          <label><input id="listenerPollOnStream" type="checkbox"> 配信の画面に出す</label>
+          <label>結果 <select id="listenerPollResults"><option value="always">投票中も見せる</option><option value="closed">締め切るまで隠す</option></select></label>
+        </div>
+        <button id="listenerPollStart" type="button" class="btn">アンケートを出す</button>
+      </div>
+      <details id="listenerPollHistoryBox"><summary>過去の結果</summary><div id="listenerPollHistory"></div></details>
+    </div>
+    <p class="small-text">リスナーは1回線1票で、締め切りまで選び直せます。アンケートと票は保存し、配信をまたいで続きます。</p>
+  </details>
+</section>
+</template>
+<style>
+  #tab-asobi .small-text { margin-left: 0; margin-top: 4px; }
+  #tab-asobi .poll-host-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; }
+  #tab-asobi .poll-host-field { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+  #tab-asobi .poll-host-field input { flex: 1; max-width: 420px; }
+  #tab-asobi .poll-host-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 12px; margin: 6px 0; }
+  #tab-asobi .poll-host-options input { width: 100%; box-sizing: border-box; }
+  #listenerPollHistoryBox { margin-top: 12px; }
+  #tab-asobi .topic-gacha { width: auto; max-width: 480px; }
+  #tab-asobi .break-notice { max-width: 480px; margin: 6px 0; }
+  #tab-asobi .notice-preset { display: inline-flex; align-items: center; gap: 2px; }
+  #tab-asobi .expedition { width: auto; max-width: 480px; }
+  #tab-asobi .overlay-games-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; flex-wrap: wrap; }
+  #tab-asobi .overlay-games-row label { min-width: 140px; }
+  #tab-asobi .exp-host-status { white-space: pre-line; margin-top: 6px; }
+  #tab-asobi .exp-host-bag { margin: 6px 0; }
+  #tab-asobi .exp-host-log { max-height: 180px; overflow-y: auto; margin-top: 4px; }
+  #tab-asobi .exp-host-dex { overflow-x: auto; }
+  #tab-asobi .exp-dex { border-collapse: collapse; font-size: 11px; }
+  #tab-asobi .exp-dex th, #tab-asobi .exp-dex td { border: 1px solid #8884; padding: 2px 6px; white-space: nowrap; }
+  #tab-asobi .topic-host-title { font-size: 12px; margin: 10px 0 4px; }
+  #tab-asobi .topic-host-categories { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; }
+  #tab-asobi .topic-custom-item { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
+  #tab-asobi .poll-history-item { padding: 6px 0; border-bottom: 1px solid #8884; font-size: 12px; }
+  #tab-asobi .poll-history-item .btn { margin-left: 8px; }
+  #tab-asobi .lottery-weights { margin: 10px 0 4px; }
+  #tab-asobi .lottery-weights-title { font-size: 12px; margin-bottom: 4px; }
+  #tab-asobi .lottery-weights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
+  #tab-asobi .lottery-weight { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  #tab-asobi .lottery-weight input { width: 64px; }
+  #tab-asobi .lottery-weight .lottery-dot { width: 14px; height: 14px; flex: 0 0 14px; }
+  #tab-asobi .lottery-weight-percent { color: #888; font-size: 12px; min-width: 48px; }
+</style>

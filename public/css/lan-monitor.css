@@ -1,0 +1,51 @@
+:root { --reply-font: 22px; color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", sans-serif; color: #22324b; background: #edf2f8; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; overflow: hidden; }
+button, select { font: inherit; color: inherit; background: #f5f8fc; border: 1px solid #cbd7e7; border-radius: 7px; padding: 7px 9px; }
+button:disabled { opacity: .5; }
+button:focus-visible, select:focus-visible { outline: 2px solid #2386d8; outline-offset: 2px; }
+.phone-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; background: white; border-bottom: 1px solid #d5ddea; font-size: 13px; }
+#phoneConnection { color: #966400; font-size: 11px; margin-left: auto; }
+#phoneConnection.connected { color: #187249; }
+.phone-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.phone-options label { margin-right: auto; }
+.phone-options button, .phone-options select { font-size: 12px; padding: 6px 7px; }
+.phone-panels { display: grid; grid-template-rows: minmax(235px, 42%) minmax(0, 1fr); gap: 9px; padding: 9px; min-height: 0; flex: 1; }
+.phone-stamps, .phone-replies-panel { padding: 10px; border: 1px solid #d5ddea; border-radius: 10px; background: white; min-width: 0; min-height: 0; overflow: hidden; }
+.phone-stamps { display: flex; flex-direction: column; }
+.phone-stamps .sm-head { margin-bottom: 6px; gap: 6px; }
+.phone-stamps .sm-title { font-size: 14px; }
+.phone-stamps .sm-state { font-size: 10px; padding: 3px 6px; }
+.phone-stamps .sm-actions { gap: 5px; }
+.phone-stamps .sm-button { font-size: 12px; padding: 5px 8px; }
+.phone-stamps .sm-stage { height: auto; min-height: 50px; flex: 1 1 auto; border-radius: 8px; }
+.phone-stamps .sm-controls { margin: 4px 0; min-height: 20px; gap: 5px; }
+.phone-stamps .sm-time { font-size: 10px; }
+.phone-stamps .sm-sound { font-size: 11px; }
+.phone-stamps .sm-help { display: none; }
+.phone-stamps .sm-history-title { font-size: 10px; margin-bottom: 3px; }
+.phone-stamps .sm-history { min-height: 18px; flex-shrink: 0; padding-bottom: 2px; gap: 6px; }
+.phone-stamps .sm-thumb { flex-basis: 44px; width: 44px; height: 44px; padding: 2px; }
+.phone-stamps .sm-thumb-kind { font-size: 8px; right: 1px; bottom: 1px; }
+.phone-stamps .sm-drawing-tag { font-size: 8px; padding: 0 3px; top: 1px; left: 1px; }
+.phone-stamps .sm-empty { padding: 10px; font-size: 13px; }
+.phone-replies-panel { display: flex; flex-direction: column; padding: 0; }
+.phone-replies-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-bottom: 1px solid #d5ddea; }
+.phone-replies-head h1 { font-size: 14px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-replies-head button { font-size: 11px; flex-shrink: 0; }
+.phone-replies { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; }
+.phone-reply { padding: 11px 4px; border-bottom: 1px solid #e1e7f0; overflow-wrap: anywhere; }
+.phone-reply-meta { font-size: 12px; display: flex; gap: 9px; color: #687992; flex-wrap: wrap; margin-bottom: 5px; }
+.phone-reply-meta b { color: #2a71a9; }
+.phone-reply-body { white-space: pre-wrap; line-height: 1.6; font-size: var(--reply-font); }
+.phone-reply a { color: #246db1; }
+.phone-current { background: #fff4c9; }
+.phone-empty { font-size: 15px; color: #718097; line-height: 1.8; padding: 14px; }
+body[data-mode="replies"] .phone-stamps, body[data-mode="stamps"] .phone-replies-panel { display: none; }
+body[data-mode="replies"] .phone-panels, body[data-mode="stamps"] .phone-panels { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+@media (orientation: landscape) and (min-width: 600px) {
+  .phone-panels { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .phone-options { width: auto; margin-left: auto; }
+  .phone-stamps .sm-actions { width: auto; margin-left: auto; }
+}
+@media (max-height: 500px) { .phone-stamps .sm-history-title { display: none; } .phone-stamps .sm-controls { min-height: 16px; } }

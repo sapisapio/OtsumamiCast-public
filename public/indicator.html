@@ -1,32 +1,106 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
   <link rel="stylesheet" href="css/indicator.css">
+  <title>インジケーター</title>
 </head>
 <body>
-  <div class="indicator-bar">
-    <div class="indicator-boxes">
-      <div class="indicator-box indicator-datetime" id="indicatorDateTime">--/--(--)-:--</div>
-      <div class="indicator-box indicator-timer">
-        <input class="indicator-timer-input" id="indicatorTimerInput" type="text" value="00:00:00" inputmode="numeric" aria-label="タイマー時間">
-        <button class="indicator-timer-btn" id="indicatorTimerStart" title="開始">▶</button>
-      </div>
+  <nav class="indicator-bar" aria-label="インジケーター">
+    <span class="indicator-grip" aria-hidden="true">⠿</span>
+    <button type="button" data-panel="indicatorTopics" title="届いた話題" aria-label="届いた話題" aria-expanded="false" aria-controls="indicatorTopics"><span class="indicator-message" aria-hidden="true"></span><span id="indicatorTopicCount" class="indicator-badge" hidden></span></button>
+    <button type="button" data-panel="indicatorText" title="テキスト" aria-label="テキスト" aria-expanded="false" aria-controls="indicatorText">T</button>
+    <button type="button" data-panel="indicatorPen" title="フリーお絵かき" aria-label="フリーお絵かき" aria-expanded="false" aria-controls="indicatorPen">✎</button>
+    <button type="button" data-panel="indicatorBackground" title="表示部の背景" aria-label="表示部の背景" aria-expanded="false" aria-controls="indicatorBackground">▧</button>
+    <button type="button" data-panel="indicatorVideo" id="indicatorVideoBtn" title="動画リクエスト" aria-label="動画リクエスト" aria-expanded="false" aria-controls="indicatorVideo" hidden><span class="indicator-play" aria-hidden="true"></span><span id="indicatorVideoDot" class="indicator-dot" hidden></span><span id="indicatorVideoCount" class="indicator-badge" hidden></span></button>
+    <button type="button" id="toggleFrameBtn" title="枠表示切替" aria-label="枠表示切替" aria-pressed="true">□</button>
+  </nav>
+  <div class="indicator-menu-viewport"><div class="indicator-menus">
+  <section class="indicator-panel" id="indicatorTopics" hidden>
+    <h1>届いた話題</h1>
+    <p id="indicatorNoTopics">届いた話題はありません。</p>
+    <ul id="indicatorTopicList"></ul>
+  </section>
+  <section class="indicator-panel" id="indicatorText" hidden>
+    <label>表示するテキスト <textarea id="indicatorTextValue" data-setting="text" maxlength="300" rows="2"></textarea></label>
+    <div class="indicator-row">
+      <label><input type="checkbox" data-setting="textVisible"> 表示する</label>
+      <label>サイズ <input type="range" data-setting="textSize" min="18" max="96"></label>
     </div>
-    <div class="indicator-icons">
-      <!-- おつまみ（動画同期） -->
-      <div class="indicator-icon" data-feature="otsumami" title="おつまみ（動画同期）">🎬</div>
-      <!-- スタンプ -->
-      <div class="indicator-icon" data-feature="stamp" title="スタンプ">🎯</div>
-      <!-- おひねり -->
-      <div class="indicator-icon" data-feature="ohinerimaki" title="おひねり">💰</div>
+    <div class="indicator-row">
+      <label><input type="checkbox" data-setting="stroke"> 縁取り</label>
+      <label>太さ <input type="range" data-setting="strokeWidth" min="0" max="8"></label>
+      <label>色 <input type="color" data-setting="strokeColor"></label>
     </div>
-
-    <!-- 枠表示切替はそのまま（クリック可能） -->
-    <button class="toggle-frame-btn" id="toggleFrameBtn" title="枠表示切替">□</button>
-  </div>
-
+  </section>
+  <section class="indicator-panel" id="indicatorPen" hidden>
+    <div class="indicator-row">
+      <label>色 <input type="color" data-setting="ink"></label>
+      <label>太さ <input type="range" data-setting="penWidth" min="1" max="20"></label>
+    </div>
+    <div class="indicator-row">
+      <button type="button" data-drawing-edit="undo">元に戻す</button>
+      <button type="button" data-drawing-edit="clear">全部消す</button>
+    </div>
+  </section>
+  <section class="indicator-panel" id="indicatorBackground" hidden>
+    <label>枠を消したときの背景
+      <select data-setting="background">
+        <option value="none">背景なし</option>
+        <option value="shared" disabled>全体お絵かき</option>
+        <option value="corners">隅付き括弧</option>
+        <option value="custom">色とパターン</option>
+      </select>
+    </label>
+    <div id="indicatorBackgroundStyle" class="indicator-background-style" hidden>
+      <label>背景色<input type="color" data-setting="backgroundColor" value="#dce8f5"></label>
+      <label>透明度 <output id="indicatorBackgroundPercent" for="indicatorBackgroundTransparency">0%</output>
+        <input id="indicatorBackgroundTransparency" type="range" data-setting="backgroundTransparency" min="0" max="100" value="0">
+      </label>
+      <label>角の形
+        <select data-setting="backgroundShape">
+          <option value="round">丸い角</option>
+          <option value="square">四角</option>
+        </select>
+      </label>
+      <label>パターン
+        <select data-setting="backgroundPattern">
+          <option value="none">単色</option>
+          <option value="check">チェック</option>
+          <option value="grid">格子</option>
+          <option value="stripe">斜めストライプ</option>
+          <option value="dots">ドット</option>
+          <option value="diamond">ひし形</option>
+        </select>
+      </label>
+      <label><input type="checkbox" data-setting="backgroundOutline"> 縁取り</label>
+    </div>
+  </section>
+  <section class="indicator-panel" id="indicatorVideo" hidden>
+    <p class="indicator-video-title" id="indicatorVideoTitle">流れていません</p>
+    <p class="indicator-video-sub" id="indicatorVideoSub"></p>
+    <div class="indicator-seek">
+      <span id="indicatorVideoPosition">0:00</span>
+      <input type="range" id="indicatorVideoSeek" min="0" max="0" value="0" step="1" aria-label="再生位置" disabled>
+      <span id="indicatorVideoDuration">0:00</span>
+    </div>
+    <div class="indicator-row">
+      <button type="button" id="indicatorVideoPause" disabled>一時停止</button>
+      <button type="button" id="indicatorVideoSkip" disabled>スキップ</button>
+      <label>音量 <input type="range" id="indicatorVideoVolume" min="0" max="100" aria-label="音量"></label>
+      <button type="button" id="indicatorVideoMute" aria-pressed="false">消音</button>
+    </div>
+    <div class="indicator-video-place">
+      <label>位置<select id="indicatorVideoCorner"></select></label>
+      <label>大きさ<select id="indicatorVideoSize"></select></label>
+    </div>
+    <label class="indicator-video-accept"><input type="checkbox" id="indicatorVideoAccept"> リクエストを受け付ける</label>
+  </section>
+  <button class="indicator-panel" id="matchingNotice" type="button" title="クリックして通知を閉じる" hidden></button>
+  <p class="indicator-panel" id="indicatorStatus" role="status" hidden></p>
+  </div></div>
   <script src="js/indicator.js"></script>
+  <script src="js/indicator-video.js"></script>
 </body>
 </html>

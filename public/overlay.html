@@ -2,47 +2,85 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*; font-src 'self' data:; object-src 'none'; base-uri 'self';">
   <link rel="stylesheet" href="css/overlay.css">
   <link rel="stylesheet" href="css/ohinerimaki-overlay.css">
   <link rel="stylesheet" href="css/vcast-overlay.css">
+  <link rel="stylesheet" href="css/vcast-expression.css">
+  <link rel="stylesheet" href="css/listener-avatars.css">
+  <link rel="stylesheet" href="css/reply-lottery.css">
+  <link rel="stylesheet" href="css/reply-slot.css">
+  <link rel="stylesheet" href="css/reply-pet.css">
+  <link rel="stylesheet" href="css/listener-poll.css">
+  <link rel="stylesheet" href="css/participation.css">
+  <link rel="stylesheet" href="css/display-card.css">
+  <link rel="stylesheet" href="css/topic-gacha.css">
+  <link rel="stylesheet" href="css/break-notice.css">
+  <link rel="stylesheet" href="css/expedition.css">
 </head>
 <body class="setup-mode">
 
   <!-- リサイズハンドル -->
   <div class="resize-handle" id="resizeHandle"></div>
-  <div class="overlay-text-tools" id="overlayTextTools">
-    <button class="overlay-text-toggle" id="overlayTextToggle" type="button" aria-label="テキストボックスを表示">□</button>
-    <button class="overlay-text-settings-toggle" id="overlayTextSettingsToggle" type="button" aria-label="テキストボックス設定">⚙</button>
-    <div class="overlay-text-panel" id="overlayTextPanel">
-      <label class="overlay-text-panel-row">
-        <span>サイズ</span>
-        <input type="range" id="overlayTextSize" min="18" max="96" value="40">
-      </label>
-      <label class="overlay-text-panel-row">
-        <span>縁取り</span>
-        <input type="checkbox" id="overlayTextStrokeToggle" checked>
-      </label>
-      <label class="overlay-text-panel-row">
-        <span>太さ</span>
-        <input type="range" id="overlayTextStrokeWidth" min="0" max="8" value="3">
-      </label>
-      <label class="overlay-text-panel-row">
-        <span>色</span>
-        <input type="color" id="overlayTextStrokeColor" value="#111111">
-      </label>
-    </div>
+  <div id="overlayBackground" aria-hidden="true">
+    <canvas id="overlaySharedDrawing" width="768" height="512" hidden></canvas>
+    <div class="overlay-corners"><i></i><i></i><i></i><i></i></div>
   </div>
+  <!-- 動画リクエスト：背景の上、カード・スタンプの下 -->
+  <div id="videoRequestLayer" hidden aria-hidden="true"><div id="videoRequestFrame"></div></div>
+  <canvas id="overlayFreeDrawing" aria-hidden="true"></canvas>
+  <div id="overlayDrawingInput" hidden aria-label="表示部へのフリーお絵かき"></div>
   <div class="overlay-text-item is-hidden" id="overlayTextItem" aria-hidden="true">
-    <div class="overlay-text-drag-handle" id="overlayTextDragHandle" aria-hidden="true"></div>
-    <div class="overlay-text-box" id="overlayTextBox" contenteditable="true" aria-label="テキスト入力">離席中</div>
+    <button class="participation-drag" id="overlayTextDragHandle" type="button" aria-label="テキストを移動" title="テキストを移動">⠿</button>
+    <div class="overlay-text-box" id="overlayTextBox" aria-label="表示テキスト">離席中</div>
     <div class="overlay-text-resize-handle" id="overlayTextResizeHandle" aria-hidden="true"></div>
   </div>
   <div class="ohinerimaki-notifications" id="ohinerimakiNotifications"></div>
   <div class="vcast-avatar" id="vcastAvatar">
-    <img id="vcastAvatarImage" alt="vcast avatar">
+    <div id="vcastImpact" class="vcast-impact"><div id="vcastAvatarImage" class="vcast-face"></div></div>
   </div>
 
+  <div id="replyGamesOverlay">
+    <div id="replyLotteryOverlay" class="reply-lottery" hidden aria-label="レス抽選"></div>
+    <div id="replySlotOverlay" class="reply-slot" hidden aria-label="レス連動ミニスロット"></div>
+    <div id="replyPetOverlay" class="reply-pet" hidden aria-label="レスで育つおつまみっこ"></div>
+    <div id="drumDrawOverlay" class="covered-draw" hidden aria-label="抽選"></div>
+    <div id="matchingOverlay" class="listener-poll" hidden aria-label="募集"></div>
+    <div id="listenerPollOverlay" class="listener-poll" hidden aria-label="投票"></div>
+    <div id="topicGachaOverlay" class="topic-gacha" hidden aria-label="今の話題"></div>
+    <div id="expeditionOverlay" class="expedition" hidden aria-label="おつまみ遠征隊"></div>
+  </div>
+  <div id="breakNoticeOverlay" class="break-notice" hidden aria-label="休憩・お知らせ"></div>
+  <div id="listenerAvatarLayer" class="listener-avatar-layer" hidden aria-hidden="true"></div>
+
+  <script src="js/vcast-motion.js"></script>
+  <script src="js/vcast-expression.js"></script>
+  <script src="js/drawing-pixels.js"></script>
+  <script src="js/drawing-board.js"></script>
   <script src="js/overlay.js"></script>
+  <script src="js/overlay-drawing.js"></script>
+  <script src="js/vcast-control-overlay.js"></script>
+  <script src="js/listener-avatar-view.js"></script>
+  <script src="js/listener-avatars-overlay.js"></script>
+  <script src="js/reply-lottery-view.js"></script>
+  <script src="js/reply-lottery-overlay.js"></script>
+  <script src="js/reply-slot-view.js"></script>
+  <script src="js/reply-slot-overlay.js"></script>
+  <script src="js/reply-pet-view.js"></script>
+  <script src="js/reply-pet-overlay.js"></script>
+  <script src="js/listener-poll-view.js"></script>
+  <script src="js/listener-poll-overlay.js"></script>
+  <script src="js/drum-draw-view.js"></script>
+  <script src="js/drum-draw-overlay.js"></script>
+  <script src="js/matching-view.js"></script>
+  <script src="js/matching-overlay.js"></script>
+  <script src="js/topic-gacha-view.js"></script>
+  <script src="js/topic-gacha-overlay.js"></script>
+  <script src="js/break-notice-view.js"></script>
+  <script src="js/break-notice-overlay.js"></script>
+  <script src="js/expedition-view.js"></script>
+  <script src="js/expedition-overlay.js"></script>
+  <script src="js/overlay-games-layout.js"></script>
+  <script src="js/video-request-overlay.js"></script>
 </body>
 </html>

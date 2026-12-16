@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <title>おつまみキャスト 操作</title>
+  <style>
+    html { height: 100%; background: transparent; }
+    html, body { margin: 0; overflow: hidden; user-select: none; }
+    body { height: 100%; background: #1e293b; border-radius: 5px; }
+    /* ボタンは文字の幅に合わせ、メニューの幅はボタンの合計で決まる（bar.js が伝える） */
+    body { display: inline-flex; gap: 2px; padding: 2px; box-sizing: border-box; font: 12px 'Yu Gothic UI', sans-serif; }
+    button { flex: none; padding: 0 8px; border: 0; border-radius: 3px; background: #334155; color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
+    button:hover { background: #475569; }
+    button[hidden] { display: none; }
+    [data-action="move"] { cursor: move; }
+    [data-action="size"] { cursor: nwse-resize; }
+    /* キャンセル（メニューを閉じるだけ）は枠線だけにして、ほかのボタンと見分ける */
+    [data-action="dismiss"] { background: transparent; box-shadow: inset 0 0 0 1px #475569; }
+    [data-action="dismiss"]:hover { background: #475569; }
+    /* ×（窓を閉じる）は右端に、押す前に分かるよう赤くする */
+    [data-action="close"] { padding: 0 7px; font-size: 13px; }
+    [data-action="close"]:hover { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <button type="button" data-action="dismiss" title="メニューを閉じる">キャンセル</button>
+  <button type="button" data-action="move" title="ドラッグして窓を動かす">✥ 移動</button>
+  <button type="button" data-action="size" title="ドラッグして窓の大きさを変える">◢ サイズ</button>
+  <button type="button" data-action="timer-toggle" hidden>開始 / 停止</button>
+  <button type="button" data-action="timer-reset" hidden>リセット</button>
+  <button type="button" data-action="close" title="この窓を閉じる（「配信」パネルやレス欄のボタンから出し直せます）">×</button>
+  <script src="js/stream/bar.js"></script>
+</body>
+</html>

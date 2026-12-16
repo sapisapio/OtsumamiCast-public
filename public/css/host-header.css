@@ -1,0 +1,18 @@
+/* ホストの操作と確認を上部へまとめ、狭い幅ではまとまり単位で折り返す。 */
+#hostConnectionLine { padding: 8px 16px; }
+#hostConnectionLine .host-toolbar { gap: 8px; }
+#hostConnectionLine .btn, #upnpAutoOpenLabel { white-space: nowrap; }
+.host-quick-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.host-port-note { margin: 6px 0 0; color: #888; font-size: 11px; line-height: 1.45; }
+.server-port-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.server-port-body > p { flex-basis: 100%; }
+@media (max-width: 540px) {
+  #hostConnectionLine { padding: 8px 12px; }
+  .server-port { padding-inline: 12px; }
+}
+
+/* タブ名を縦割れさせず、レス表示の切替は右端に残す。 */
+#tabArea > .tabs { flex-wrap: nowrap; align-items: center; }
+.host-tab-list { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.host-tab-list > .tab { flex: 0 0 auto; white-space: nowrap; }
+#tabArea > .tabs > .rv-tabs-toggle { flex: 0 0 auto; margin-left: 8px; white-space: nowrap; }

@@ -1,0 +1,42 @@
+<link rel="stylesheet" href="css/topic-gacha.css">
+<link rel="stylesheet" href="css/participation.css">
+<link rel="stylesheet" href="css/display-card.css">
+<section id="topicGachaHost" class="section host-only-ui" hidden>
+
+  <p id="topicGachaOff" class="small-text">話題を有効にすると操作できます。</p>
+  <div id="topicGachaBody" class="talk-deck" hidden>
+    <div class="talk-deck-card">
+      <div id="topicGachaPreview" class="topic-gacha" hidden></div>
+      <div class="talk-deck-row">
+        <button id="topicGachaDraw" type="button" class="btn talk-deck-primary">話題を引く</button>
+        <button id="topicGachaClear" type="button" class="btn">下ろす</button>
+      </div>
+      <p id="topicGachaStatus" class="small-text" role="status"></p>
+    </div>
+    <div class="talk-deck-row">
+      <label><input id="topicGachaAvoidRepeats" type="checkbox"> 出た話題を繰り返さない</label>
+      <label><input id="topicGachaOnStream" type="checkbox"> 配信の画面に出す</label>
+    </div>
+    <section class="topic-submissions">
+      <label class="feature-switch"><input id="topicGachaAccepting" type="checkbox" role="switch"><i aria-hidden="true"></i>リスナーから話題を受け付ける</label>
+      <h2 class="topic-submissions-heading">届いた話題 <span id="topicGachaPendingCount"></span></h2>
+      <p id="topicGachaNoSubmissions" class="small-text">届いた話題はありません。</p>
+      <ul id="topicGachaSubmissions" class="topic-submissions-list"></ul>
+      <p id="topicGachaSubmissionStatus" class="small-text" role="status"></p>
+    </section>
+    <section>
+      <h3 class="participation-settings-title">抽選の設定</h3>
+      <div id="topicGachaCategories" class="talk-deck-row talk-deck-categories"></div>
+      <div class="talk-deck-row">
+        <button id="topicGachaResetDrawn" type="button" class="btn btn-small">履歴をリセット</button>
+        <button id="topicGachaHide" type="button" class="btn btn-small">この話題をもう出さない</button>
+        <button id="topicGachaRestore" type="button" class="btn btn-small">隠した話題を戻す</button>
+      </div>
+    </section>
+    <section id="topicsOverlayPlace" class="overlay-place" hidden>
+      <h3 class="participation-settings-title">配信の画面の置き方</h3>
+      <div data-og-list></div>
+      <p data-og-status class="small-text" role="status"></p>
+    </section>
+  </div>
+</section>

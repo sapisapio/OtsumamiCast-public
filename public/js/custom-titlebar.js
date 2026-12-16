@@ -21,11 +21,6 @@ function createTitlebar() {
       </div>
     </div>
     
-    <div class="role-selector">
-      <button class="role-btn active" data-role="viewer">リスナー</button>
-      <button class="role-btn" data-role="host">配信者</button>
-    </div>
-    
     <div class="title-right">
       <button class="theme-toggle-btn" title="ライト/ダーク切り替え">🌓</button>
     </div>

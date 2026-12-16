@@ -1,3 +1,5 @@
+import { createExpressionEditor } from './vcast-expression-editor.js';
+let expressionEditor;
 // js/tabs/vcast-tab-init.js
 // Vcastタブ専用の初期化処理
 
@@ -25,6 +27,7 @@ function microphoneConstraints(deviceId) {
  */
 export async function initVcastTab() {
   console.log('[VcastTab] 初期化開始');
+  expressionEditor = createExpressionEditor();
   
   // 設定を読み込み
   await Promise.all([
@@ -88,7 +91,6 @@ function applyConfigToUI(config) {
   const animSelect = document.getElementById('vcastIdleAnimation');
   const animSpeed = document.getElementById('vcastAnimationSpeed');
   const idleIntensity = document.getElementById('vcastIdleIntensity');
-  const voiceReaction = document.getElementById('vcastVoiceReaction');
   const voiceSensitivity = document.getElementById('vcastVoiceSensitivity');
   const voiceThreshold = document.getElementById('vcastVoiceThreshold');
   const micIntensity = document.getElementById('vcastMicIntensity');
@@ -96,20 +98,17 @@ function applyConfigToUI(config) {
   const micDevice = document.getElementById('vcastMicDevice');
   const size = document.getElementById('vcastSize');
   const position = document.getElementById('vcastPosition');
-  const enabled = document.getElementById('vcastEnabled');
 
   const idleAnimation = config.idleAnimation || config.animation || 'none';
   if (animSelect) animSelect.value = idleAnimation;
   if (animSpeed) animSpeed.value = config.animationSpeed ?? 1.0;
   if (idleIntensity) idleIntensity.value = config.idleIntensity ?? 100;
-  if (voiceReaction) voiceReaction.checked = !!config.voiceReaction;
   if (voiceSensitivity) voiceSensitivity.value = config.voiceSensitivity ?? 50;
   if (voiceThreshold) voiceThreshold.value = config.voiceThreshold ?? 50;
   if (micIntensity) micIntensity.value = config.micIntensity ?? 100;
   if (micAnimation) micAnimation.value = config.micAnimation || 'none';
   if (size) size.value = config.size ?? 150;
   if (position) position.value = config.position || 'bottom-right';
-  if (enabled) enabled.checked = config.enabled !== false;
 
   const fileInput = document.getElementById('vcastAvatarFile');
   if (fileInput && config.avatarImage) {
@@ -151,6 +150,8 @@ function applyConfigToUI(config) {
     document.getElementById('vcastSizeValue').textContent = size.value;
     updatePreviewSize(size.value);
   }
+
+  expressionEditor?.setConfig(config);
 
   if (micDevice && config.micDeviceId) {
     micDevice.dataset.preferred = config.micDeviceId;
@@ -216,6 +217,10 @@ function setVcastLevelTierClass(target, level) {
  * スライダーイベントの初期化
  */
 function initSliders() {
+  for (const id of ['vcastVoiceSensitivity', 'vcastVoiceThreshold', 'vcastMicAnimation']) {
+    document.getElementById(id)?.addEventListener('input', () => renderMicMeter(micPreviewAverage));
+  }
+  renderMicMeter(0);
   // アニメーション速度スライダー
   const animSpeedSlider = document.getElementById('vcastAnimationSpeed');
   if (animSpeedSlider) {
@@ -273,6 +278,7 @@ function initButtons() {
   // 画像選択
   const fileInput = document.getElementById('vcastAvatarFile');
   if (fileInput && !fileInput.dataset.initialized) {
+    document.getElementById('vcastAvatarPick')?.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
@@ -397,6 +403,7 @@ function handleAvatarUpload(file) {
     img.style.maxHeight = `${size}px`;
     img.style.objectFit = 'contain';
     preview.appendChild(img);
+    expressionEditor?.setBase();
   };
   reader.readAsDataURL(file);
 }
@@ -405,6 +412,7 @@ function handleAvatarUpload(file) {
  * プレビューサイズ更新
  */
 function updatePreviewSize(size) {
+  expressionEditor?.setSize();
   const preview = document.getElementById('vcastPreview');
   const img = preview.querySelector('img');
   if (img) {
@@ -417,21 +425,21 @@ function updatePreviewSize(size) {
  * Vcast設定を保存
  */
 async function saveVcastConfig() {
+  if (expressionEditor?.isBusy()) return;
   const config = {
+    ...expressionEditor.getValue(),
     avatarImage: document.getElementById('vcastAvatarFile')?.dataset?.imageData || '',
     animation: document.getElementById('vcastIdleAnimation').value,
     idleAnimation: document.getElementById('vcastIdleAnimation').value,
     animationSpeed: parseFloat(document.getElementById('vcastAnimationSpeed').value),
     idleIntensity: parseInt(document.getElementById('vcastIdleIntensity').value),
-    voiceReaction: document.getElementById('vcastVoiceReaction').checked,
     voiceSensitivity: parseInt(document.getElementById('vcastVoiceSensitivity').value),
     voiceThreshold: parseInt(document.getElementById('vcastVoiceThreshold').value),
     micIntensity: parseInt(document.getElementById('vcastMicIntensity').value),
     micAnimation: document.getElementById('vcastMicAnimation').value,
     micDeviceId: document.getElementById('vcastMicDevice').value || 'default',
     size: parseInt(document.getElementById('vcastSize').value),
-    position: document.getElementById('vcastPosition').value,
-    enabled: document.getElementById('vcastEnabled').checked
+    position: document.getElementById('vcastPosition').value
   };
   
   try {
@@ -450,6 +458,7 @@ async function saveVcastConfig() {
     if (fileInput) {
       fileInput.dataset.imageData = updatedConfig.avatarImage || '';
     }
+    expressionEditor.setConfig(updatedConfig);
     
     if (window.showToast) {
       window.showToast('設定を保存しました', 'success');
@@ -564,6 +573,7 @@ async function loadMicDevices() {
   }
 }
 
+let micPreviewAverage = 0;
 let micPreviewStream = null;
 let micPreviewAnalyzer = null;
 let micPreviewRaf = null;
@@ -601,15 +611,18 @@ async function startMicPreview() {
     updateMicPreview();
   } catch (error) {
     console.warn('[VcastTab] マイクプレビュー失敗:', error);
+    renderMicMeter(0);
   }
 }
 
 function stopMicPreview() {
+  micPreviewAverage = 0;
   micPreviewRequestId += 1;
   if (micPreviewStream) {
     micPreviewStream.getTracks().forEach((track) => track.stop());
   }
   micPreviewStream = null;
+  expressionEditor?.setSpeaking(false);
   if (micPreviewAnalyzer?.context) {
     micPreviewAnalyzer.context.close();
   }
@@ -620,16 +633,37 @@ function stopMicPreview() {
   }
 }
 
+function renderMicMeter(average) {
+  const config = {
+    voiceSensitivity: Number(document.getElementById('vcastVoiceSensitivity')?.value ?? 50),
+    voiceThreshold: Number(document.getElementById('vcastVoiceThreshold')?.value ?? 50)
+  };
+  const level = VcastMotion.level(average, config);
+  expressionEditor?.setSpeaking(!!micPreviewStream && level.active);
+  const threshold = `${level.thresholdPercent}%`;
+  document.getElementById('vcastMicThresholdLine')?.style.setProperty('left', threshold);
+  document.getElementById('vcastMicActiveRange')?.style.setProperty('left', threshold);
+  const bar = document.getElementById('vcastMicLevelBar');
+  if (bar) { bar.style.width = `${level.percent}%`; bar.style.background = level.active ? '#4caf50' : '#78909c'; }
+  const value = Math.round(level.value);
+  const meter = document.getElementById('vcastMicMeter');
+  meter?.setAttribute('aria-valuenow', String(value));
+  meter?.setAttribute('aria-valuetext', `${value}、しきい値 ${config.voiceThreshold}`);
+  const label = document.getElementById('vcastMicLevelValue');
+  if (label) label.textContent = value;
+  const status = document.getElementById('vcastMicStatus');
+  if (status) status.textContent = !micPreviewStream ? 'マイク入力なし（デバイス・権限を確認）'
+    : document.getElementById('vcastMicAnimation')?.value === 'none' && !expressionEditor?.hasMouth() ? '音声アニメーションなし（音量のみ確認）'
+    : level.active ? '反応中（しきい値を超えています）' : '待機中（しきい値以下）';
+}
+
 function updateMicPreview() {
   if (!micPreviewAnalyzer) return;
   const data = new Uint8Array(micPreviewAnalyzer.analyzer.frequencyBinCount);
   micPreviewAnalyzer.analyzer.getByteFrequencyData(data);
   const avg = data.reduce((sum, v) => sum + v, 0) / data.length;
-  const bar = document.getElementById('vcastMicLevelBar');
-  if (bar) {
-    const percent = Math.min(100, Math.round((avg / 255) * 100));
-    bar.style.width = `${percent}%`;
-  }
+  micPreviewAverage = avg;
+  renderMicMeter(avg);
   micPreviewRaf = requestAnimationFrame(updateMicPreview);
 }
 

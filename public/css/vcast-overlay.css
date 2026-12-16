@@ -15,6 +15,7 @@
   max-height: 100%;
   object-fit: contain;
   position: relative;
+  transform-origin: center bottom;
   z-index: 1;
 }
 
@@ -26,7 +27,7 @@
 .vcast-avatar.position-bottom-center {
   left: 50%;
   right: auto;
-  transform: translateX(-50%);
+  translate: -50% 0;
 }
 
 .vcast-avatar.position-bottom-right {
@@ -197,3 +198,17 @@
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+
+/* 待機中の動き。強度は既存設定と同じ目盛りを使う。 */
+.vcast-avatar.idle-sway { transform-origin: center bottom; animation: vcast-sway calc(3.6s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-sway { 0%, 100% { transform: translateX(calc(-3px * var(--vcast-idle-intensity))); } 50% { transform: translateX(calc(3px * var(--vcast-idle-intensity))); } }
+.vcast-avatar.idle-pendulum { transform-origin: center bottom; animation: vcast-pendulum calc(2.8s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-pendulum { 0%, 100% { transform: rotate(calc(-2deg * var(--vcast-idle-intensity))); } 50% { transform: rotate(calc(2deg * var(--vcast-idle-intensity))); } }
+.vcast-avatar.idle-hop { transform-origin: center bottom; animation: vcast-hop calc(2s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-hop { 0%, 35%, 70%, 100% { transform: translateY(0); } 18%, 53% { transform: translateY(calc(-5px * var(--vcast-idle-intensity))); } }
+.vcast-avatar.idle-jelly { transform-origin: center bottom; animation: vcast-jelly calc(2.4s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-jelly { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(calc(1 + .025 * var(--vcast-idle-intensity)), calc(1 - .025 * var(--vcast-idle-intensity))); } 30% { transform: scale(calc(1 - .02 * var(--vcast-idle-intensity)), calc(1 + .02 * var(--vcast-idle-intensity))); } 45% { transform: scale(calc(1 + .01 * var(--vcast-idle-intensity)), calc(1 - .01 * var(--vcast-idle-intensity))); } }
+.vcast-avatar.idle-orbit { transform-origin: center bottom; animation: vcast-orbit calc(5s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-orbit { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(calc(3px * var(--vcast-idle-intensity)), calc(-2px * var(--vcast-idle-intensity))); } 50% { transform: translate(0, calc(-4px * var(--vcast-idle-intensity))); } 75% { transform: translate(calc(-3px * var(--vcast-idle-intensity)), calc(-2px * var(--vcast-idle-intensity))); } }
+.vcast-avatar.idle-doze { transform-origin: center bottom; animation: vcast-doze calc(6s / var(--vcast-idle-speed, 1)) ease-in-out infinite; }
+@keyframes vcast-doze { 0%, 15%, 85%, 100% { transform: rotate(0); } 60% { transform: rotate(calc(3deg * var(--vcast-idle-intensity))) translateY(calc(1px * var(--vcast-idle-intensity))); } 70% { transform: rotate(calc(-1deg * var(--vcast-idle-intensity))); } }

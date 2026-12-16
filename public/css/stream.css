@@ -1,0 +1,420 @@
+/* ===== 配信向けの窓（背景は透明。OBS のウィンドウキャプチャで透過のまま取り込める） ===== */
+
+@font-face {
+  font-family: 'GenEiMGothic2';
+  src: url('../fonts/GenEiMGothic2-Black.ttf') format('truetype');
+  font-display: block;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- テロップ ---------- */
+
+.telop {
+  --effect-default: #000;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  /* 上にそろえる（窓を広げても文字の位置は変わらず、出せる行が増える） */
+  justify-content: flex-start;
+}
+
+/* 左上の帯があるときは、帯のすぐ下から文字を出す */
+.telop.has-title {
+  padding-top: 36px;
+}
+
+.telop-bg {
+  position: absolute;
+  inset: 0;
+  opacity: var(--bg-alpha);
+  border-radius: 10px;
+}
+
+.bg-smoke .telop-bg { background: #000; }
+.bg-frost .telop-bg { background: linear-gradient(135deg, #eef2f7, #c9d5e6); border: 1px solid rgba(255, 255, 255, .6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.bg-gradient .telop-bg { background: linear-gradient(120deg, rgb(76, 29, 149), rgb(37, 99, 235) 55%, rgb(14, 165, 233)); }
+.bg-neon .telop-bg { background: rgb(5, 8, 20); border: 2px solid #22d3ee; box-shadow: 0 0 10px #22d3ee, inset 0 0 12px rgba(34, 211, 238, .5); margin: 6px; }
+.bg-washi .telop-bg {
+  background:
+    repeating-linear-gradient(17deg, rgba(160, 130, 90, .07) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-31deg, rgba(160, 130, 90, .06) 0 1px, transparent 1px 9px),
+    #f4ecd8;
+  border: 1px solid rgba(150, 110, 60, .5);
+  border-radius: 3px;
+}
+.bg-chalk .telop-bg { background: radial-gradient(ellipse at 30% 30%, #2f5a43, #1d3b2b); border: 8px solid #7a5230; border-radius: 4px; }
+.bg-game .telop-bg { background: linear-gradient(180deg, rgb(25, 35, 120), rgb(8, 12, 50)); border: 3px solid #fff; border-radius: 8px; box-shadow: inset 0 0 0 3px rgba(8, 12, 50, .9), inset 0 0 0 4px rgba(255, 255, 255, .6); margin: 4px; }
+
+.telop-title {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  max-width: calc(100% - 16px);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--title-back);
+  color: var(--title-text);
+  border: 1.5px solid var(--title-border);
+  font: 700 14px 'Yu Gothic UI', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.telop-text {
+  position: relative;
+  font-family: 'GenEiMGothic2', 'Yu Gothic UI', sans-serif;
+  font-size: var(--font-size);
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  color: var(--text);
+  -webkit-text-stroke: var(--outline-width) var(--outline);
+  paint-order: stroke fill;
+}
+
+.telop-rest {
+  visibility: hidden;
+}
+
+/* アスキーアート：緑の縁取り、等幅に近い字形で枠に合わせて縮める */
+.telop-text.aa {
+  font-family: 'MS PGothic', 'MS UI Gothic', sans-serif;
+  line-height: 1.1;
+  color: #c0ffc0;
+  -webkit-text-stroke: 3px #004000;
+}
+
+/* 装飾 */
+.effect-shadow { --effect-default: #1e293b; -webkit-text-stroke-width: 0; text-shadow: 4px 4px 0 var(--effect, var(--effect-default)), 5px 5px 6px rgba(0, 0, 0, .45); }
+.effect-glow { --effect-default: #a855f7; -webkit-text-stroke-width: 0; text-shadow: 0 0 6px var(--effect, var(--effect-default)), 0 0 14px var(--effect, var(--effect-default)), 0 0 24px var(--effect, var(--effect-default)); }
+.effect-echo { --effect-default: #a855f7; text-shadow: 4px 4px 0 color-mix(in srgb, var(--effect, var(--effect-default)) 70%, transparent), 8px 8px 0 color-mix(in srgb, var(--effect, var(--effect-default)) 45%, transparent), 12px 12px 0 color-mix(in srgb, var(--effect, var(--effect-default)) 22%, transparent); }
+.effect-double { --effect-default: #fff; text-shadow: 0 0 0 transparent; filter: drop-shadow(0 0 1px var(--effect, var(--effect-default))) drop-shadow(0 0 1px var(--effect, var(--effect-default))) drop-shadow(0 0 1px var(--effect, var(--effect-default))) drop-shadow(0 0 2px #000); }
+.effect-hollow { --effect-default: #fff; color: transparent; -webkit-text-stroke: max(2px, var(--outline-width)) var(--effect, var(--effect-default)); }
+.effect-neon { --effect-default: #22d3ee; color: #fff; -webkit-text-stroke-width: 0; text-shadow: 0 0 4px #fff, 0 0 10px var(--effect, var(--effect-default)), 0 0 20px var(--effect, var(--effect-default)), 0 0 34px var(--effect, var(--effect-default)); }
+.effect-glitch { --effect-default: #ff2bd6; animation: glitch 1.6s infinite steps(1); text-shadow: -3px 0 var(--effect, var(--effect-default)), 3px 0 #00e5ff; }
+.effect-terminal { color: #4ade80; -webkit-text-stroke: 2px #02130a; font-family: Consolas, 'MS Gothic', monospace; text-shadow: 0 0 8px rgba(74, 222, 128, .7); }
+.effect-terminal .telop-shown::after { content: '█'; animation: blink 1s steps(1) infinite; }
+
+/* 文字を塗るもの（グラデーションを文字の形で切り抜く） */
+.effect-gloss,
+.effect-gold,
+.effect-silver,
+.effect-copper,
+.effect-hologram,
+.effect-sparkle,
+.effect-fancy,
+.effect-gaming {
+  -webkit-text-stroke: 0;
+}
+
+.effect-gloss .telop-shown,
+.effect-gold .telop-shown,
+.effect-silver .telop-shown,
+.effect-copper .telop-shown,
+.effect-hologram .telop-shown,
+.effect-sparkle .telop-shown,
+.effect-fancy .telop-shown,
+.effect-gaming .telop-shown {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 0;
+  filter: drop-shadow(0 0 1.5px var(--outline)) drop-shadow(0 0 1.5px var(--outline)) drop-shadow(2px 3px 2px rgba(0, 0, 0, .5));
+}
+
+.effect-gloss { --effect-default: #2f80ed; }
+.effect-gloss .telop-shown { background-image: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--effect, var(--effect-default)) 35%, #fff) 45%, var(--effect, var(--effect-default)) 52%, color-mix(in srgb, var(--effect, var(--effect-default)) 70%, #000) 100%); }
+.effect-gold .telop-shown { background-image: linear-gradient(180deg, #fffbd6 0%, #ffe46e 30%, #f4b31c 50%, #a85e00 55%, #d98e0c 75%, #ffe27c 100%); }
+.effect-silver .telop-shown { background-image: linear-gradient(180deg, #fff 0%, #eceff3 30%, #bac2cc 50%, #66707d 55%, #a3acb8 75%, #f1f4f7 100%); }
+.effect-copper .telop-shown { background-image: linear-gradient(180deg, #fff0e2 0%, #f9bf8e 30%, #de7f42 50%, #8a3814 55%, #c2622c 75%, #f6c29c 100%); }
+.effect-hologram .telop-shown { background-image: linear-gradient(100deg, #ff8ad8, #b58cff, #6fd0ff, #6ff5b8, #fff07a, #ffaa70, #ff8ad8); background-size: 200% 100%; animation: slide 4s linear infinite; }
+/* きらきら：文字は落ち着いた金のまま、光の筋がときどき横切り、小さな星がまたたく */
+.effect-sparkle { --effect-default: #ffd54a; }
+.effect-sparkle .telop-shown {
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .95) 50%, transparent 58%),
+    linear-gradient(180deg, #fffbe6 0%, var(--effect, var(--effect-default)) 55%, color-mix(in srgb, var(--effect, var(--effect-default)) 65%, #8a5a00) 100%);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: shine 4s ease-in-out infinite;
+}
+.effect-sparkle::before,
+.effect-sparkle::after {
+  content: '✦';
+  position: absolute;
+  z-index: 1;
+  font-size: .6em;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 4px #fff, 0 0 10px var(--effect, var(--effect-default));
+  pointer-events: none;
+  transform: scale(0);
+  animation: star 2.6s ease-in-out infinite;
+}
+.effect-sparkle::before { left: 2%; top: 0; }
+.effect-sparkle::after { left: 42%; top: 0; animation-delay: 1.3s; }
+.effect-fancy .telop-shown { background-image: linear-gradient(100deg, #ff9ad5, #ffc4ee, #c9a7ff, #9ad8ff, #ff9ad5); background-size: 200% 100%; animation: slide 3s linear infinite; }
+.effect-gaming .telop-shown { background-image: linear-gradient(90deg, #ff0040, #ff8a00, #ffe600, #00ff6a, #00c8ff, #8a2bff, #ff0040); background-size: 200% 100%; animation: slide 1.5s linear infinite; }
+
+@keyframes slide { to { background-position: -200% 0; } }
+@keyframes blink { 50% { opacity: 0; } }
+/* 光の筋：左の外から右の外へ抜け、しばらく間を空ける */
+@keyframes shine {
+  0% { background-position: 150% 0, 0 0; }
+  45%, 100% { background-position: -50% 0, 0 0; }
+}
+@keyframes star {
+  0%, 60%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  75% { transform: scale(1) rotate(45deg); opacity: 1; }
+  90% { transform: scale(.3) rotate(90deg); opacity: .6; }
+}
+@keyframes glitch {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-2px, 1px); text-shadow: 3px 0 var(--effect, var(--effect-default)), -3px 0 #00e5ff; }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, 0); text-shadow: -4px 0 var(--effect, var(--effect-default)), 2px 0 #00e5ff; }
+}
+
+/* ---------- 配信コメント ---------- */
+
+.comments {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow: hidden;
+  font-family: 'GenEiMGothic2', 'Yu Gothic UI', sans-serif;
+  font-size: var(--font-size);
+  line-height: 1.3;
+}
+
+.comment {
+  flex: none;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  position: relative;
+  isolation: isolate;
+}
+
+/* スキンのパネル（背景・枠・影）。この層だけを「背景の透明度」で透かす */
+.comment-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border-radius: inherit;
+  opacity: var(--bg-alpha, 1);
+  pointer-events: none;
+}
+
+.custom-text .comment-body {
+  color: var(--comment-text);
+}
+
+.comment.enter {
+  animation: comment-in .35s ease-out;
+}
+
+@keyframes comment-in {
+  from { transform: translateX(-40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.comment-meta {
+  font-size: .72em;
+  font-weight: 700;
+  margin-bottom: .15em;
+}
+
+/* 縁取り：パネルなしで、どんな背景でも読める */
+.skin-outline .comment { color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.skin-outline .comment-meta { color: #ffe680; }
+
+/* 吹き出し（暗い丸パネル） */
+.skin-bubble .comment { border-radius: 14px; padding: .35em .7em; color: #fff; }
+.skin-bubble .comment-bg { background: rgb(17, 21, 28); border: 1px solid rgba(255, 255, 255, .24); }
+.skin-bubble .comment-meta { color: #93c5fd; }
+
+.skin-card .comment { border-radius: 10px; padding: .35em .7em .35em calc(.7em + 4px); color: #1e293b; }
+.skin-card .comment-bg { background: rgb(248, 250, 252); box-shadow: 1.5px 3px 0 rgba(0, 0, 0, .27); border-left: 4px solid var(--person); }
+.skin-card .comment-meta { color: #64748b; }
+
+.skin-neon .comment { border-radius: 12px; padding: .35em .7em; color: #fff; }
+.skin-neon .comment-bg { background: rgb(8, 12, 24); border: 1.6px solid #7df0fa; box-shadow: 0 0 8px #7df0fa, inset 0 0 6px rgba(125, 240, 250, .3); }
+.skin-neon .comment-meta { color: #7df0fa; }
+
+.skin-pop .comment { border-radius: 18px; padding: calc(.35em + 4px) calc(.75em + 4px); color: #fff; font-weight: 700; }
+.skin-pop .comment-bg { background: var(--person); border: 4px solid #fff; box-shadow: 1.5px 3px 0 rgba(0, 0, 0, .27); }
+.skin-pop .comment-meta { color: rgba(255, 255, 255, .92); }
+
+.skin-washi .comment { border-radius: 3px; padding: .35em .7em .35em 2em; color: #281e16; font-family: 'Yu Mincho', serif; font-weight: 700; }
+.skin-washi .comment-bg { background: #f7f1e2; border: 1px solid rgba(160, 120, 70, .47); box-shadow: 1.5px 3px 0 rgba(0, 0, 0, .27); }
+.skin-washi .comment::before { content: ''; position: absolute; left: .45em; top: .5em; width: .9em; height: .9em; border-radius: 50%; background: rgba(190, 40, 30, .8); }
+.skin-washi .comment-meta { color: #961e1e; }
+
+.skin-terminal .comment { align-self: stretch; border-radius: 4px; padding: .35em .7em; color: #bbf7d0; font-family: Consolas, 'MS Gothic', monospace; }
+.skin-terminal .comment-bg { background: rgb(6, 10, 8); border: 1px solid rgba(74, 222, 128, .31); }
+.skin-terminal .comment-meta { color: #4ade80; }
+
+.skin-rpg .comment { align-self: stretch; border-radius: 7px; padding: calc(.9em + 3px) calc(.8em + 3px) calc(.45em + 3px); color: #fff; font-family: 'MS Gothic', monospace; margin-top: .7em; }
+.skin-rpg .comment-bg { background: #000; border: 3px solid #fff; }
+.skin-rpg .comment-meta { position: absolute; left: 14px; top: -.75em; background: #000; border: 2px solid #fff; border-radius: 4px; padding: 0 .5em; font-size: .72em; }
+
+.skin-rpgblue .comment { align-self: stretch; border-radius: 8px; padding: calc(.5em + 3px) calc(.9em + 3px); color: #fff; }
+.skin-rpgblue .comment-bg { background: linear-gradient(180deg, rgb(20, 30, 110), rgb(6, 10, 48)); border: 3px solid #fff; box-shadow: inset 0 0 0 3px rgba(6, 10, 48, .9), inset 0 0 0 4.5px rgba(255, 255, 255, .67); }
+.skin-rpgblue .comment-meta { color: #ffe678; }
+
+.skin-glass .comment { border-radius: 16px; padding: .35em .8em; color: #0f172a; }
+.skin-glass .comment-bg { background: linear-gradient(135deg, #f4f7fb, #d9e2ee); border: 1.2px solid rgba(255, 255, 255, .78); box-shadow: 1.5px 3px 0 rgba(0, 0, 0, .27); }
+.skin-glass .comment-meta { color: #475569; }
+
+/* チャット：名前をその人の色で、本文は縁取り */
+.skin-chat { gap: 2px; }
+.skin-chat .comment { display: flex; gap: .4em; align-items: baseline; color: #fff; -webkit-text-stroke: 3px rgba(0, 0, 0, .9); paint-order: stroke fill; }
+.skin-chat .comment-meta { flex: none; font-size: 1em; color: var(--person); margin: 0; }
+
+/* トーク：白い吹き出しと、その人の色の名札。人ごとに左右に分かれる */
+.skin-talk { gap: .9em; }
+.skin-talk .comment { color: #191c22; border-radius: 16px; padding: .35em .75em; margin-top: 1.1em; margin-left: .5em; }
+.skin-talk .comment-bg { background: #fff; }
+.skin-talk .comment::after { content: ''; position: absolute; left: -.45em; bottom: .5em; border: .35em solid transparent; border-right-color: #fff; opacity: var(--bg-alpha, 1); }
+.skin-talk .comment.right { align-self: flex-end; margin-left: 0; margin-right: .5em; }
+.skin-talk .comment.right::after { left: auto; right: -.45em; border-right-color: transparent; border-left-color: #fff; }
+.skin-talk .comment-meta { position: absolute; left: 0; top: -1.45em; background: var(--person); color: #fff; padding: 0 .55em; border-radius: 999px; white-space: nowrap; }
+.skin-talk .comment.right .comment-meta { left: auto; right: 0; }
+
+/* 縦書き：新しいコメントが右から並ぶ */
+.skin-vertical { flex-direction: row-reverse; justify-content: flex-start; align-items: flex-start; }
+.skin-vertical .comment { writing-mode: vertical-rl; max-height: 100%; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.skin-vertical .comment-meta { color: #ffe680; margin: 0 0 0 .15em; }
+.skin-vertical .comment.enter { animation-name: comment-in-vertical; }
+
+@keyframes comment-in-vertical {
+  from { transform: translateY(-40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ---------- 自由テロップ ---------- */
+
+.free-telop {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 6px 12px;
+  display: flex;
+  /* 上にそろえ、横は中央 */
+  align-items: flex-start;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  font-family: 'GenEiMGothic2', 'Yu Gothic UI', sans-serif;
+  font-size: var(--font-size);
+  line-height: 1.25;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  -webkit-text-stroke: var(--outline-width) var(--outline);
+  paint-order: stroke fill;
+}
+
+.free-telop.system-font {
+  font-family: 'Yu Gothic UI', 'Meiryo', sans-serif;
+  font-weight: 700;
+}
+
+/* ---------- 時計とタイマー ---------- */
+
+.gadget {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', 'Yu Gothic UI', sans-serif;
+  container-type: size;
+}
+
+.gadget.theme-dark {
+  background: rgba(15, 23, 42, .82);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, .15);
+}
+
+.gadget.theme-light {
+  background: rgba(255, 255, 255, .9);
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, .12);
+}
+
+.gadget-label {
+  font-size: clamp(10px, 13cqh, 28px);
+  font-weight: 600;
+  letter-spacing: .08em;
+  opacity: .75;
+}
+
+.gadget-time {
+  font-size: clamp(16px, min(52cqh, 22cqw), 200px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.gadget.paused .gadget-time {
+  opacity: .55;
+}
+
+.gadget.finished .gadget-time {
+  color: #f43f5e;
+  animation: blink 1s steps(1) infinite;
+}
+
+/* クリックで操作窓を出せる部分の上では、指の形のカーソルにする */
+body.capturing {
+  cursor: pointer;
+}
+
+/* 操作窓を開いている間だけ、窓の範囲を点線の枠で示す（この間は OBS にも映る） */
+body.outlined::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  border: 2px dashed #facc15;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6);
+  pointer-events: none;
+  z-index: 100;
+}

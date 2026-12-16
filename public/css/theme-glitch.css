@@ -1,3 +1,4 @@
+/* プロフィールの内側は、各スキンが持つ配色・装飾を優先する。 */
 /* === Glitch theme v2 : Logitech / Razer 系ブルー寄せ ================= */
 
 /* 画面全体のベースカラー：黒ではなく濃いティール〜ネイビー */
@@ -116,7 +117,7 @@ body.theme-glitch .tab.active {
 }
 
 /* メインコンテンツ：黒ではなく、ネイビー系の落ち着いた面 */
-body.theme-glitch .content {
+body.theme-glitch .content:not(:where(#tab-profile, #tab-profile *)) {
   background:
     linear-gradient(135deg,
       rgba(0, 255, 191, 0.10),
@@ -142,20 +143,20 @@ body.theme-glitch .tab.active {
 
 
 /* テキストボックス・セレクト */
-body.theme-glitch input[type="text"],
-body.theme-glitch select {
+body.theme-glitch input[type="text"]:not(:where(#tab-profile, #tab-profile *)),
+body.theme-glitch select:not(:where(#tab-profile, #tab-profile *)) {
   background: rgba(4, 18, 30, 0.96);
   color: #e3f7ff;
   border-radius: 6px;
   border: 1px solid rgba(0, 155, 235, 0.7);
 }
 
-body.theme-glitch input[type="text"]::placeholder {
+body.theme-glitch input[type="text"]:not(:where(#tab-profile, #tab-profile *))::placeholder {
   color: rgba(140, 205, 255, 0.7);
 }
 
-body.theme-glitch input[type="text"]:focus,
-body.theme-glitch select:focus {
+body.theme-glitch input[type="text"]:focus:not(:where(#tab-profile, #tab-profile *)),
+body.theme-glitch select:focus:not(:where(#tab-profile, #tab-profile *)) {
   border-color: #00ffbf;
   box-shadow:
     0 0 10px rgba(0, 255, 191, 0.7),
@@ -163,14 +164,14 @@ body.theme-glitch select:focus {
 }
 
 /* ドロップゾーン（URL ドロップ） */
-body.theme-glitch .drop-zone {
+body.theme-glitch .drop-zone:not(:where(#tab-profile, #tab-profile *)) {
   background: rgba(4, 20, 32, 0.96);
   border-radius: 6px;
   border: 1px dashed rgba(0, 188, 255, 0.9);
   color: #a8dbff;
 }
 
-body.theme-glitch .drop-zone:hover {
+body.theme-glitch .drop-zone:hover:not(:where(#tab-profile, #tab-profile *)) {
   background: radial-gradient(circle at top,
       rgba(0, 188, 255, 0.18),
       rgba(0, 0, 0, 0.9));
@@ -186,36 +187,6 @@ body.theme-glitch .status-bar {
   border-top: 1px solid rgba(0, 255, 209, 0.55);
 }
 
-body.theme-glitch .label {
+body.theme-glitch .label:not(:where(#tab-profile, #tab-profile *)) {
   color: #9fffe0;
-}
-
-/* 最小化モードの YouTube 操作バー */
-body.theme-glitch.minimum-mode #youtubeStyleBar {
-  background: linear-gradient(90deg, #041321 0%, #062234 50%, #04252b 100%);
-  border: 1px solid rgba(0, 188, 255, 0.7);
-}
-
-body.theme-glitch.minimum-mode #youtubeStyleBar button {
-  background: rgba(6, 24, 38, 0.96);
-  color: #e3f7ff;
-  border-color: rgba(0, 188, 255, 0.55);
-}
-
-body.theme-glitch.minimum-mode #youtubeStyleBar button:hover {
-  background: radial-gradient(circle at top,
-      rgba(0, 207, 255, 0.22),
-      rgba(0, 0, 0, 0.9));
-}
-
-body.theme-glitch.minimum-mode #youtubeStyleBar .yt-url-input {
-  background: rgba(4, 18, 30, 0.96);
-  color: #e3f7ff;
-  border-color: rgba(0, 155, 235, 0.7);
-}
-
-body.theme-glitch.minimum-mode #youtubeStyleBar .yt-drop-zone {
-  background: rgba(4, 20, 32, 0.96);
-  border-color: rgba(0, 188, 255, 0.9);
-  color: #a8dbff;
 }

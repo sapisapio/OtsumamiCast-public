@@ -188,7 +188,7 @@ export function renderFreeFormItems({ items, isHost, onRemoveItem }) {
     } else {
       const display = document.createElement('div');
       display.className = 'free-form-display';
-      display.textContent = item.content || '（未入力）';
+      display.textContent = item.content || '（なし）';
       body.appendChild(display);
     }
 
@@ -220,26 +220,6 @@ export function collectFreeFormItemsFromUI() {
   return items;
 }
 
-export function applyFeatureToggles(features) {
-  const featureMap = {
-    otsumami: 'toggleOtsumami',
-    stamps: 'toggleStamps',
-    ohinerimaki: 'toggleOhinerimaki',
-    vcast: 'toggleVcast'
-  };
-
-  Object.entries(featureMap).forEach(([key, id]) => {
-    const toggle = document.getElementById(id);
-    if (!toggle) return;
-
-    if (features[key]) {
-      toggle.classList.add('active');
-    } else {
-      toggle.classList.remove('active');
-    }
-  });
-}
-
 export function updateIndicatorStates(features) {
   if (!window.electronAPI || typeof window.electronAPI.featureToggled !== 'function') {
     return;
@@ -254,20 +234,21 @@ function updateTabState(tabId, enabled) {
   const tab = document.getElementById(tabId);
   if (!tab) return;
 
-  if (enabled) {
-    tab.disabled = false;
-    tab.style.opacity = '1';
-  } else {
-    tab.disabled = true;
-    tab.style.opacity = '0.3';
-  }
+  // 配信者は機能がオフでも、タブを開いて有効に戻せる。
+  tab.disabled = !window.electronAPI && !enabled;
+  tab.style.opacity = tab.disabled ? '0.3' : '1';
 }
 
 export function updateTabStates(features) {
+  updateTabState('profileTab', features.profile !== false);
   updateTabState('otsumamiTab', features.otsumami);
   updateTabState('stampsTab', features.stamps);
   updateTabState('ohinerimakiTab', features.ohinerimaki);
   updateTabState('vcastTab', features.vcast);
+  // 表示中のプロフをオフにしたとき、別の使えるタブへ切り替える。
+  if (!window.electronAPI && features.profile === false && document.getElementById('profileTab')?.classList.contains('active')) {
+    document.querySelector('.tab:not(:disabled):not([hidden])')?.click();
+  }
   updateIndicatorStates(features);
 }
 

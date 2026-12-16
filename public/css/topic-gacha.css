@@ -1,0 +1,39 @@
+#topicGachaOverlay { pointer-events:auto; cursor:pointer; }
+.topic-placeholder { color: #526681; }
+.topic-pop .display-card-text { animation: topic-pop .3s ease-out; }
+@keyframes topic-pop { 0% { opacity: .5; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .topic-pop .display-card-text { animation: none; } }
+
+.talk-deck { display: grid; gap: 14px; }
+.talk-deck[hidden] { display: none; }
+.talk-deck-card {
+  padding: 14px;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  background: linear-gradient(#fff, #edf5fc);
+  color: #2b3550;
+  box-shadow: 0 4px 12px rgba(43, 72, 120, .11);
+}
+.talk-deck-card .topic-gacha { width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+.talk-deck-card .display-card-text { font-size: 20px; }
+.talk-deck-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.talk-deck-card .talk-deck-row, .talk-deck-categories { margin: 8px 0; }
+.talk-deck-card .talk-deck-primary { color: #fff; background: linear-gradient(#3377d8, #205fbd); border: 1px solid #215db4; border-radius: 10px; }
+.talk-deck-card .talk-deck-primary:disabled { opacity: .55; }
+.talk-deck-card [role="status"] { color: #526681; margin: 8px 0 0; }
+.talk-deck label { display: inline-flex; align-items: center; gap: 4px; }
+.topic-submissions {
+  padding: 14px;
+  border: 1px solid var(--border-color, #d5e2f0);
+  border-radius: 14px;
+}
+.topic-submissions-heading { margin: 12px 0 6px; font-size: 16px; }
+.topic-submissions-list { list-style: none; padding: 0; margin: 0; }
+.topic-submissions-list li { border-top: 1px solid var(--border-color, #d5e2f0); padding: 10px 0; }
+.topic-submission-text { margin: 0 0 8px; overflow-wrap: anywhere; }
+.topic-submissions-list code { overflow-wrap: anywhere; }
+.topic-submissions [role="status"]:empty { display: none; }
+.talk-deck-submission { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+.talk-deck-submission[hidden] { display: none; }
+.talk-deck-submission input { min-width: 0; flex: 1; }
+.talk-deck-submission [role="status"] { flex-basis: 100%; }

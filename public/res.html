@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- レス欄の別窓。メイン画面のレス欄と同じもの（res-viewer.js）を、窓いっぱいに出す -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https: blob:; media-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:* http://localhost:*; font-src 'self' data: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self';">
+  <title>おつまみキャスト - レス</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dark-mode.css">
+  <link rel="stylesheet" href="css/theme-glitch.css">
+  <link rel="stylesheet" href="css/theme-vivid.css">
+  <link rel="stylesheet" href="css/res-viewer.css">
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body.res-window { padding: 0; box-sizing: border-box; }
+    body.res-window { display: flex; flex-direction: column; }
+    body.res-window #resViewer { flex: 1 1 auto; min-height: 0; max-height: none; height: 100%; }
+  </style>
+</head>
+<body class="res-window" data-res-window="1">
+  <section id="resViewer" class="res-viewer"></section>
+  <script src="js/prefs.js"></script>
+  <script src="js/theme-switcher.js"></script>
+  <script type="module" src="js/res-viewer/res-viewer.js"></script>
+</body>
+</html>

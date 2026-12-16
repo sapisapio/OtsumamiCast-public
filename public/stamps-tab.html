@@ -1,267 +1,298 @@
-<!-- stamps-tab.html -->
-<div class="section host-only-ui">
-  <div class="section-title">サムネイル表示</div>
-  <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-    <input type="checkbox" id="staticThumbnailPreview">
-    負荷軽減モード（静止画サムネイルのみ表示）
-  </label>
-  <div class="small-text" style="margin-bottom: 8px;">
-    動画・GIFなども静止画サムネイルを表示します。アニメーション用サムネイル（GIF）は通常表示時に使われます。
-  </div>
-  <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-    <input type="checkbox" id="thumbnailHoverZoom">
-    マウスホバーでサムネイルを拡大表示
-  </label>
-  <div class="small-text">
-    スタンプ一覧・最近使ったスタンプのサムネイル上で、カーソルに追従して拡大プレビューを表示します。
-  </div>
-</div>
+<link rel="stylesheet" href="css/stamp-monitor.css">
+<link rel="stylesheet" href="css/stamp-list.css">
+<section id="hostStampMonitor" class="section host-only-ui" hidden></section>
+<details id="stampTools" class="stamp-tools">
+  <summary id="stampToolsSummary">スタンプを送る・管理する</summary>
+  <div class="stamp-tools-content stamp-ui" id="stampUi">
+<!-- stamps-tab.html：見た目の決まりは docs/mock/stamp-list/index.html。設定の部品は ID・name を変えずに並べ直している -->
 
-<div class="section">
-  <div class="section-title">プレビュー拡大</div>
-  <div class="row" id="stampPreviewSizeOptions" style="gap: 12px; flex-wrap: wrap;">
-    <label><input type="radio" name="stampPreviewSizeOption" value="48"> 小</label>
-    <label><input type="radio" name="stampPreviewSizeOption" value="64" checked> 標準</label>
-    <label><input type="radio" name="stampPreviewSizeOption" value="80"> 中</label>
-    <label><input type="radio" name="stampPreviewSizeOption" value="96"> 大</label>
-    <label><input type="radio" name="stampPreviewSizeOption" value="128"> 特大</label>
-  </div>
-</div>
-
-<div class="section">
-  <div class="section-title">最近使ったスタンプ</div>
+<div class="su-stamp-main">
+<div class="su-stamp-controls">
+<div id="stampRecentPanel" class="su-recent">
+  <div class="su-title">最近使ったスタンプ</div>
   <div id="recentStampList" class="stamp-list"></div>
 </div>
 
-<div class="section">
-  <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
-    <span>スタンプ一覧</span>
-    <button class="btn btn-small" onclick="scrollToSettings()" style="margin: 0;">⚙️ 設定</button>
-  </div>
-
-  <div class="section" id="stampCategoryFilterSection">
-    <div class="row" style="margin-bottom: 6px;" id="stampCategoryFilterButtons">
-      <button class="btn btn-small stamp-filter-btn" data-filter="">全部表示</button>
-      <button class="btn btn-small stamp-filter-btn" data-filter="all">📁未分類</button>
+<!-- スタンプの追加と、この画面だけの見え方（いつも見える枠） -->
+<div class="su-frame" id="stampQuickFrame">
+  <!-- ファイルからの追加は本体だけ。リスナーは配信者が許可した場合に表示する。 -->
+  <div id="stampUploadPanel" class="su-upload" hidden>
+    <div class="su-frame-row" id="stampUrlAddRow" hidden>
+      <label class="su-cap su-label" for="stampUrlInput">Discord のURL</label>
+      <input type="text" id="stampUrlInput" placeholder="Discord の画像URL">
+      <input type="password" id="stampAddPassword" placeholder="パスワード" autocomplete="off" hidden>
+      <button type="button" class="su-b su-small" id="stampUrlAddButton">追加</button>
+      <div id="stampUrlDropZone" class="su-drop">ここへドロップ</div>
     </div>
+    <div class="su-hint su-frame-note" id="stampUrlHelpText" hidden>Discord の画像（cdn.discordapp.com / media.discordapp.net）のURLを入れるか、ドロップしてください。</div>
   </div>
-
-  <div id="stampList" class="stamp-list">
-    <!-- js/stamps.js で自動生成 -->
-  </div>
-  <div class="small-text">
-    › 現在はアプリ同梱の <code>stamps/</code> フォルダ内の決め打ちファイルをテスト表示中
+  <div class="su-stamp-quickbar">
+    <button type="button" class="su-b su-small" id="stampRecentToggle" aria-controls="stampRecentPanel" aria-expanded="false" hidden>最近使ったスタンプ</button>
+    <button type="button" class="su-b su-small" id="stampUploadToggle" aria-controls="stampUploadPanel" aria-expanded="false" hidden>アップロード</button>
+    <div class="su-frame-row su-preview-tools">
+      <span class="su-cap su-label">サムネの大きさ</span>
+      <div class="su-seg" id="stampPreviewSizeOptions">
+        <label><input type="radio" name="stampPreviewSizeOption" value="48"><span>小</span></label>
+        <label><input type="radio" name="stampPreviewSizeOption" value="64" checked><span>標準</span></label>
+        <label><input type="radio" name="stampPreviewSizeOption" value="80"><span>中</span></label>
+        <label><input type="radio" name="stampPreviewSizeOption" value="96"><span>大</span></label>
+        <label><input type="radio" name="stampPreviewSizeOption" value="128"><span>特大</span></label>
+      </div>
+      <!-- マウスを乗せる操作なので、指で操作する画面（スマホ）では出さない -->
+      <div class="su-inline hover-only"><label class="su-row"><input type="checkbox" id="thumbnailHoverZoom"> マウスを乗せると拡大</label></div>
+    </div>
   </div>
 </div>
 
-<!-- ★ ここから：スタンプ登録・整理UI（ホスト専用） -->
-<div class="section" id="stampManageSection">
-  <div class="section-title">スタンプ管理</div>
-
-  <!-- URL追加フォーム＋ドロップ欄 -->
-  <div class="row" style="margin-bottom: 6px;">
-    <input type="text" id="stampUrlInput" placeholder="スタンプURLを入力" style="width: 200px; margin-right: 8px;">
-    <button class="btn btn-small" id="stampUrlAddButton" style="margin-right: 8px;">追加</button>
-    <!-- ローカルファイル選択 -->
-    <input type="file" id="stampLocalAdd" accept="image/*,video/mp4,video/webm" style="display: none;">
-    <button class="btn btn-small host-only-ui" onclick="document.getElementById('stampLocalAdd').click();" style="margin-right: 8px;">📁 ファイル</button>
-    <!-- ドロップ欄 -->
-    <div id="stampUrlDropZone" class="stamp-drop-zone">ドロップ</div>
-  </div>
-
-  <div class="small-text" id="stampUrlHelpText">
-    ※ Discord CDN のURLを入力するか、右の「ドロップ」に Discordの画像をドラッグ＆ドロップしてください
-    （cdn.discordapp.com / media.discordapp.net）
-  </div>
-
-  <hr style="margin: 10px 0;">
-
-  <!-- 整理モードボタン（1行目） -->
-  <div class="row" style="margin-bottom: 6px;">
-    <button class="btn btn-small" id="stampEditToggleBtn">整理モード</button>
-  </div>
-
-  <!-- カテゴリ選択 → 設定 → 削除 を1行にまとめる（2行目） -->
-  <div class="row" style="margin-bottom: 6px;">
-    <select id="stampCategorySelect" multiple style="width: 160px; margin-right: 8px; min-height: 60px;">
-    </select>
-
-    <button class="btn btn-small" id="stampCategoryApplyButton" style="margin-right: 8px;">カテゴリ付与</button>
-    <button class="btn btn-small" id="stampCategoryRemoveButton" style="margin-right: 8px; background: #c93;">カテゴリ除去</button>
-
-    <button class="btn btn-small" id="stampDeleteButton" style="background: #c33;" disabled>選択したスタンプを削除</button>
-  </div>
-
-  <div class="row" style="margin-bottom: 6px;">
-    <button class="btn btn-small" id="stampThumbRebuildSelectedButton" style="margin-right: 8px;">選択スタンプのサムネイル再生成</button>
-    <button class="btn btn-small" id="stampThumbRebuildAllButton">全スタンプのサムネイル再生成</button>
-  </div>
-  <div class="small-text" id="stampThumbRebuildProgressText" style="display: none; margin-bottom: 6px;"></div>
-
-  <div class="small-text">
-    › 整理モード中にチェックしたスタンプに、カテゴリ付与や削除をまとめて行えます
-    <br>› ホストのみ削除可能。リスナーはカテゴリ付与が可能です。並び替えはホストのみ可能です
-    <br>› サムネイル再生成はホストのみ実行できます
-  </div>
-
-  <hr style="margin: 20px 0;">
-
-  <!-- ホスト用スタンプ設定（ホストのみ表示） -->
-  <div id="hostStampSettingsSection" style="display: none;">
-    <div class="section-title">⚡ ホスト設定</div>
-
-    <!-- カテゴリ管理 -->
-    <div class="section">
-      <div class="section-title">カテゴリ管理</div>
-      <div class="row" style="margin-bottom: 6px;">
-        <input type="text" id="newCategoryId" placeholder="ID（例: cool）" style="width: 100px; margin-right: 8px;">
-        <input type="text" id="newCategoryLabel" placeholder="ラベル（例: 😎カッコいい）" style="width: 160px; margin-right: 8px;">
-        <button class="btn btn-small" id="addCategoryBtn">カテゴリ追加</button>
-      </div>
-      <div id="categoryListContainer" style="margin-bottom: 6px;"></div>
-      <div class="small-text">カテゴリを追加・削除できます。削除したカテゴリに設定されたスタンプは「未分類」に戻ります。</div>
-    </div>
-
-    <!-- スタンプ規定サイズ -->
-    <div class="section">
-      <div class="section-title">スタンプ規定サイズ</div>
-
-      <div class="form-group">
-        <label for="stampBaseSizeSlider">規定サイズ: <span id="stampBaseSizeLabel">220</span>px</label>
-        <input type="range" id="stampBaseSizeSlider" min="120" max="480" value="220" step="10">
-        <div class="range-value" id="stampBaseSizeDisplay">220px</div>
-        <div class="small-text">規定サイズより小さいスタンプは拡大され、大きいスタンプは縮小されます</div>
-      </div>
-    </div>
-
-    <!-- ファイルサイズ設定 -->
-    <div class="section">
-      <div class="section-title">ファイルサイズ上限</div>
-      
-      <div class="form-group">
-        <label for="maxFileSize">最大サイズ: <span id="fileSizeValue">5</span> MB</label>
-        <input type="range" id="maxFileSize" min="1" max="50" value="5" step="1">
-        <div class="range-value" id="fileSizeDisplay">5 MB</div>
-        <div class="small-text">スタンプのアップロード時に許可される最大ファイルサイズです</div>
-      </div>
-    </div>
-
-    <!-- 最大スタンプ数設定（スライダー） -->
-    <div class="section">
-      <div class="section-title">最大スタンプ数</div>
-      
-      <div class="form-group">
-        <label for="maxStampSlider">最大数: <span id="stampCountValue">100</span></label>
-        <input type="range" id="maxStampSlider" min="100" max="1100" value="100" step="100">
-        <div class="range-value" id="stampCountDisplay">100個</div>
-        <div class="small-text">右端まで移動させると無制限になります</div>
-      </div>
-    </div>
-
-    <!-- リスナーのスタンプ追加権限 -->
-    <div class="section">
-      <div class="section-title">リスナーのスタンプ追加権限</div>
-      
-      <div class="form-group">
-        <div style="margin-bottom: 12px;">
-          <label style="display: flex; align-items: center; margin-bottom: 8px;">
-            <input type="radio" name="listenerPermission" value="host-only" checked> ホストのみ
-          </label>
-          <div class="small-text" style="margin-left: 24px;">リスナーはスタンプを追加できません</div>
-        </div>
-        
-        <div style="margin-bottom: 12px;">
-          <label style="display: flex; align-items: center; margin-bottom: 8px;">
-            <input type="radio" name="listenerPermission" value="discord-only"> Discordで追加OK
-          </label>
-          <div class="small-text" style="margin-left: 24px;">Discordからのスタンプ追加を許可します</div>
-        </div>
-      </div>
-      
-      <!-- パスワード設定（オプション） -->
-      <div class="form-group">
-        <label for="discordPassword">パスワード（オプション）</label>
-        <input type="password" id="discordPassword" placeholder="パスワードを設定（空白でパスワード不要）">
-        <div class="small-text">パスワードを設定すると、リスナーはこのパスワードを入力して追加できます。空白の場合、パスワード不要です。</div>
-      </div>
-    </div>
-
-    <!-- 動画スタンプ音量設定 -->
-    <div class="section">
-      <div class="section-title">動画スタンプ音量</div>
-      
-      <div class="form-group">
-        <label for="videoStampVolume">音量: <span id="videoVolumeValue">50</span>%</label>
-        <input type="range" id="videoStampVolume" min="0" max="100" value="50" step="1">
-        <div class="range-value" id="videoVolumeDisplay">50%</div>
-        
-        <label style="margin-top: 15px; display: flex; align-items: center;">
-          <input type="checkbox" id="muteVideoStamps" style="margin-right: 8px;">
-          動画スタンプをミュート
-        </label>
-        
-        <div class="small-text">動画スタンプ再生時の音量を調整できます</div>
-      </div>
-    </div>
-
-    <!-- スタンプ表示時間設定 -->
-    <div class="section">
-      <div class="section-title">スタンプ表示時間</div>
-      
-      <div class="form-group">
-        <label for="stampDuration">表示時間: <span id="stampDurationValue">3</span>秒</label>
-        <input type="range" id="stampDuration" min="1" max="10" value="3" step="1">
-        <div class="range-value" id="stampDurationDisplay">3秒</div>
-        
-        <div class="small-text">スタンプが画面に表示される時間を設定できます</div>
-      </div>
-    </div>
-
-    <!-- スタンプ着信音設定 -->
-    <div class="section">
-      <div class="section-title">スタンプ着信音</div>
-      
-      <div class="form-group">
-        <label>着信音の選択:</label>
-        <div style="display: flex; flex-direction: column; gap: 8px; margin: 10px 0;">
-          <label style="display: flex; align-items: center;">
-            <input type="radio" name="stampSound" value="sound1" checked style="margin-right: 8px;">
-            サウンド1
-          </label>
-          <label style="display: flex; align-items: center;">
-            <input type="radio" name="stampSound" value="sound2" style="margin-right: 8px;">
-            サウンド2
-          </label>
-          <label style="display: flex; align-items: center;">
-            <input type="radio" name="stampSound" value="sound3" style="margin-right: 8px;">
-            サウンド3
-          </label>
-          <label style="display: flex; align-items: center;">
-            <input type="radio" name="stampSound" value="sound4" style="margin-right: 8px;">
-            サウンド4
-          </label>
-          <label style="display: flex; align-items: center;">
-            <input type="radio" name="stampSound" value="random" style="margin-right: 8px;">
-            🎲 ランダム
-          </label>
-        </div>
-        
-        <label for="stampSoundVolume" style="margin-top: 15px;">音量: <span id="soundVolumeValue">50</span>%</label>
-        <input type="range" id="stampSoundVolume" min="0" max="100" value="50" step="1">
-        <div class="range-value" id="soundVolumeDisplay">50%</div>
-        
-        <div class="small-text" style="margin-top: 10px;">
-          › 静止画スタンプ（PNG/JPG/GIF）の表示時に着信音が鳴ります<br>
-          › 動画スタンプ（MP4/WEBM）は元の音声が再生されます<br>
-          › カスタム音声は public/sounds/ フォルダに sound1.mp3～sound4.mp3 として配置してください
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- › ここまで：スタンプ管理UI -->
 </div>
 
-<!-- 固定保存ボタン（ホスト専用） -->
-<button class="fixed-save-btn host-only-ui" onclick="saveAllSettings()">✓ 適用</button>
+<!-- 一覧の絞り込みと操作 -->
+<div class="su-bar">
+  <div class="su-tabbar">
+    <div class="su-tabs" id="stampCategoryFilterButtons" role="tablist" aria-label="カテゴリ"></div>
+    <div class="su-bar-tools">
+      <button type="button" class="su-b" id="stampTagsToggle" aria-controls="stampTagsPanel" aria-expanded="false">タグ一覧</button>
+      <select id="stampListOrder" aria-label="スタンプの並び順">
+        <option value="newest">新しい順</option>
+        <option value="manual">手動順</option>
+      </select>
+      <button type="button" class="su-b su-mode" id="stampEditToggleBtn" aria-pressed="false">整理</button>
+      <button type="button" class="su-b" id="stampSettingsToggleBtn" aria-pressed="false" data-stamp-host-only hidden>ホスト設定<span class="su-dirty" id="stampSettingsDirty" hidden>●</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 時間のかかる操作の進み具合（帯を閉じていても見える） -->
+<div class="su-status">
+  <div class="su-note" id="stampThumbRebuildProgressText" style="display: none;"></div>
+  <div class="su-note" id="stampLoudnessProgressText" style="display: none;"></div>
+</div>
+
+<!-- 整理の帯 -->
+<div class="su-panel su-sort" id="stampSortPanel" hidden>
+  <div class="su-group">
+    <div class="su-panel-head">
+      <div class="su-row">
+        <span class="su-selcount" id="stampSelCount">0件を選択</span>
+        <button type="button" class="su-b su-small su-text" id="stampSelPage">このページを全選択</button>
+        <button type="button" class="su-b su-small su-text" id="stampSelClear">選択を解除</button>
+      </div>
+      <button type="button" class="su-b su-small su-danger" id="stampDeleteButton" data-stamp-host-only hidden disabled>削除</button>
+    </div>
+    <div class="su-hint" id="stampManageHelp">
+      タブへドラッグしてカテゴリに入れる。「全部」からは追加、カテゴリからは移動、「未分類」へは解除。<span data-stamp-host-only hidden>手動順に切り替えると、一覧の中やページ番号へのドラッグで並び替えられます。</span>
+    </div>
+  </div>
+  <div class="su-group">
+    <div class="su-row">
+      <span class="su-cap su-label">カテゴリ</span>
+      <select id="stampCategorySelect"></select>
+      <button type="button" class="su-b su-small" id="stampCategoryApplyButton">追加</button>
+      <button type="button" class="su-b su-small" id="stampCategoryRemoveButton">解除</button>
+      <span class="su-cap">ドラッグできない画面用</span>
+      <button type="button" class="su-b su-small su-text su-danger" id="stampCategoryDeleteButton" hidden>このカテゴリを削除</button>
+    </div>
+  </div>
+  <div class="su-group" data-stamp-host-only hidden>
+    <div class="su-row">
+      <span class="su-cap su-label">サムネ</span>
+      <button type="button" class="su-b su-small" id="stampThumbRebuildSelectedButton">選んだスタンプのサムネを作り直す</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定の帯：左に目次、右に中身。配信者だけの項目はリスナーには出さない -->
+<div class="su-panel" id="stampSettingsPanel" hidden>
+  <div class="su-set-layout">
+    <nav class="su-set-nav" id="stampSettingsNav">
+      <button type="button" data-page="view" aria-current="true">一覧</button>
+      <button type="button" data-page="overlay" data-stamp-host-only hidden>配信画面のスタンプ</button>
+      <button type="button" data-page="video" data-stamp-host-only hidden>動画スタンプ</button>
+      <button type="button" data-page="sound" data-stamp-host-only hidden>着信音</button>
+      <button type="button" data-page="listener" data-stamp-host-only hidden>リスナーの追加</button>
+      <button type="button" data-page="cats">カテゴリ</button>
+      <button type="button" data-page="bulk" data-stamp-host-only hidden>一括操作</button>
+    </nav>
+    <div class="su-set-body" id="hostStampSettingsSection">
+
+      <section class="su-set-page" data-page="view">
+        <div>
+          <h3>リスナー全員に効く</h3>
+          <div class="su-field"><span class="su-cap">1ページの件数</span>
+            <div class="su-seg" data-settings>
+              <label><input type="radio" name="stampListPageSize" value="30" checked><span>30</span></label>
+              <label><input type="radio" name="stampListPageSize" value="50"><span>50</span></label>
+              <label><input type="radio" name="stampListPageSize" value="100"><span>100</span></label>
+              <label><input type="radio" name="stampListPageSize" value="0"><span>分けない</span></label>
+            </div>
+          </div>
+          <div class="su-field"><span class="su-cap">負荷軽減</span>
+            <label class="su-row"><input type="checkbox" id="staticThumbnailPreview"> 負荷軽減（動くサムネを新しく読み込まない）</label>
+          </div>
+          <div class="su-hint">件数が多いほど、リスナーが開いたときに配信PCから送るサムネが増えます。負荷軽減はすぐ効きます（もう読み込んであるものは動いたままです）。</div>
+        </div>
+      </section>
+
+      <section class="su-set-page" data-page="overlay" data-stamp-host-only hidden>
+        <h3>配信画面のスタンプ</h3>
+        <div class="su-field"><span class="su-cap">規定サイズ</span>
+          <div class="su-range"><input type="range" id="stampBaseSizeSlider" min="120" max="480" value="220" step="10"><output id="stampBaseSizeDisplay">220px</output><span id="stampBaseSizeLabel" hidden>220</span></div>
+        </div>
+        <div class="su-hint su-field-note">小さいスタンプは拡大、大きいスタンプは縮小して、この大きさにそろえます。</div>
+        <div class="su-field"><span class="su-cap">表示時間</span>
+          <div class="su-range"><input type="range" id="stampDuration" min="1" max="10" value="3" step="1"><output id="stampDurationDisplay">3秒</output><span id="stampDurationValue" hidden>3</span></div>
+        </div>
+        <div class="su-field"><span class="su-cap">1分間に表示できる数</span>
+          <div class="su-range"><input type="range" id="stampBroadcastRateSlider" min="0" max="1000" value="120" step="1"><output id="stampBroadcastRateDisplay">120回/分</output><span id="stampBroadcastRateValue" hidden>120</span></div>
+        </div>
+        <div class="su-field"><span class="su-cap"></span>
+          <label class="su-row"><input type="checkbox" id="stampBroadcastRateUnlimited"> 無制限</label>
+        </div>
+        <div class="su-hint su-field-note">リスナーが送ったスタンプの上限です。0 にするとリスナーのスタンプは表示されません。配信者のスタンプには効きません。</div>
+      </section>
+
+      <section class="su-set-page" data-page="video" data-stamp-host-only hidden>
+        <h3>動画スタンプ</h3>
+        <div class="su-field"><span class="su-cap">音量</span>
+          <div class="su-range"><input type="range" id="videoStampVolume" min="0" max="100" value="50" step="1"><output id="videoVolumeDisplay">50%</output><span id="videoVolumeValue" hidden>50</span></div>
+        </div>
+        <div class="su-field"><span class="su-cap"></span>
+          <label class="su-row"><input type="checkbox" id="muteVideoStamps"> ミュート</label>
+        </div>
+        <div class="su-field su-top"><span class="su-cap">音量の均一化</span>
+          <div>
+            <label class="su-row"><input type="checkbox" id="videoStampNormalize"> ファイルごとに自動で音量をそろえる（すぐ効きます）</label>
+            <div class="su-sub-options">
+              <label class="su-row"><input type="radio" name="videoStampNormalizeMode" value="realtime" checked> 再生中に測る</label>
+              <label class="su-row"><input type="radio" name="videoStampNormalizeMode" value="ffmpeg"> 事前に測る（精密・音量が揺れない）</label>
+            </div>
+          </div>
+        </div>
+        <div class="su-field su-top"><span class="su-cap">連打防止</span>
+          <div>
+            <label class="su-row"><input type="checkbox" id="videoStampAntiSpam"> 動画スタンプの連打を防ぐ（すぐ効きます）</label>
+            <div class="su-sub-options">
+              <label class="su-row"><input type="radio" name="videoStampAntiSpamMode" value="ignore" checked> 再生中は新しい動画を無視</label>
+              <label class="su-row"><input type="radio" name="videoStampAntiSpamMode" value="replace"> 再生中の動画を止めて新しい動画を再生</label>
+            </div>
+          </div>
+        </div>
+        <div class="su-field"><span class="su-cap">長い動画</span>
+          <label class="su-row"><input type="checkbox" id="stampVideoPlayToEnd"> 表示時間より長くても最後まで再生</label>
+        </div>
+      </section>
+
+      <section class="su-set-page" data-page="sound" data-stamp-host-only hidden>
+        <h3>着信音</h3>
+        <div class="su-field"><span class="su-cap">音</span>
+          <div class="su-row">
+            <div class="su-seg">
+              <label><input type="radio" name="stampSound" value="sound1" checked><span>1</span></label>
+              <label><input type="radio" name="stampSound" value="sound2"><span>2</span></label>
+              <label><input type="radio" name="stampSound" value="sound3"><span>3</span></label>
+              <label><input type="radio" name="stampSound" value="sound4"><span>4</span></label>
+              <label><input type="radio" name="stampSound" value="random"><span>ランダム</span></label>
+            </div>
+            <button type="button" class="su-b su-small" id="stampSoundTestButton">▶ 試聴</button>
+          </div>
+        </div>
+        <div class="su-field"><span class="su-cap">音量</span>
+          <div class="su-range"><input type="range" id="stampSoundVolume" min="0" max="100" value="50" step="1"><output id="soundVolumeDisplay">50%</output><span id="soundVolumeValue" hidden>50</span></div>
+        </div>
+        <div class="su-hint su-field-note">試聴はこのPCで鳴ります（配信画面には出ません）。選んだ音と音量で鳴らします。</div>
+        <div class="su-hint su-field-note">静止画スタンプのときに鳴ります。動画スタンプは動画の音が出ます。音を変えるときは public/sounds/ の sound1.mp3〜sound4.mp3 を置き換えます。</div>
+      </section>
+
+      <section class="su-set-page" data-page="listener" data-stamp-host-only hidden>
+        <h3>リスナーのスタンプ追加</h3>
+        <div class="su-field"><span class="su-cap">追加できる人</span>
+          <div class="su-seg">
+            <label><input type="radio" name="listenerPermission" value="host-only" checked><span>配信者だけ</span></label>
+            <label><input type="radio" name="listenerPermission" value="discord-only"><span>Discord から追加OK</span></label>
+          </div>
+        </div>
+        <div class="su-field"><span class="su-cap">パスワード</span>
+          <input type="password" id="discordPassword" placeholder="空なら不要" autocomplete="new-password">
+        </div>
+        <div class="su-field"><span class="su-cap">5分あたりの上限</span>
+          <div class="su-range"><input type="range" id="stampAddLimitSlider" min="1" max="101" value="5" step="1"><output id="stampAddLimitDisplay">5件 / 5分</output><span id="stampAddLimitValue" hidden>5</span></div>
+        </div>
+        <div class="su-field"><span class="su-cap">ファイルの大きさ</span>
+          <div class="su-range"><input type="range" id="maxFileSize" min="1" max="50" value="5" step="1"><output id="fileSizeDisplay">5 MB</output><span id="fileSizeValue" hidden>5</span></div>
+        </div>
+        <div class="su-field"><span class="su-cap">スタンプの総数</span>
+          <div class="su-range"><input type="range" id="maxStampSlider" min="100" max="1100" value="100" step="100"><output id="stampCountDisplay">100個</output><span id="stampCountValue" hidden>100</span></div>
+        </div>
+        <div class="su-hint su-field-note">5分あたりの上限と総数は、右端で無制限になります。</div>
+        <div class="su-field"><span class="su-cap">カテゴリの操作</span>
+          <div class="su-seg">
+            <label><input type="radio" name="listenerCategoryPermission" value="none" checked><span>許可しない</span></label>
+            <label><input type="radio" name="listenerCategoryPermission" value="create"><span>作成だけ</span></label>
+            <label><input type="radio" name="listenerCategoryPermission" value="both"><span>作成と削除</span></label>
+          </div>
+        </div>
+        <div class="su-hint su-field-note">スタンプへの付け外しは今までどおり誰でもできます。名前の変更は配信者だけ。</div>
+      </section>
+
+      <section class="su-set-page" data-page="cats" hidden>
+        <h3>カテゴリ</h3>
+        <div id="categoryListContainer"></div>
+        <div class="su-row su-newcat" id="stampNewCategoryRow">
+          <input type="text" id="newCategoryLabel" placeholder="新しいカテゴリ名" maxlength="7">
+          <span class="su-cap" id="newCategoryCount">0/7</span>
+          <button type="button" class="su-b su-small" id="addCategoryBtn">追加</button>
+        </div>
+        <div class="su-hint">名前は10文字まで、カテゴリは30個まで（<span id="stampCategoryTotal">今 0個</span>）。削除してもスタンプは「全部」に残ります。</div>
+        <div data-stamp-host-only hidden>
+          <h3 class="su-sub">カテゴリの操作の履歴（直近100件）</h3>
+          <div class="su-hint">「元に戻す」はその操作だけ、「この時点まで戻す」はそれより後の操作もまとめて戻します。</div>
+          <div id="stampCategoryHistory" class="su-history"></div>
+        </div>
+      </section>
+
+      <section class="su-set-page" data-page="bulk" data-stamp-host-only hidden>
+        <h3>一括操作</h3>
+        <div class="su-row">
+          <button type="button" class="su-b su-small" id="stampThumbRebuildAllButton">サムネを全部作り直す</button>
+          <button type="button" class="su-b su-small" id="stampImportFolderButton">スタンプフォルダを読み直す</button>
+          <button type="button" class="su-b su-small" id="stampImportCastButton">すたんぷきゃすとから取り込む</button>
+          <button type="button" class="su-b su-small" id="stampLoudnessMeasureAllButton">動画の音量を計測</button>
+        </div>
+        <div class="su-hint" style="margin-top: 8px;">選んだスタンプだけのサムネは「整理」から作り直せます。「スタンプフォルダを読み直す」は、stamps フォルダにあって一覧にないスタンプを一覧に戻します。</div>
+        <div class="su-note" id="stampImportFolderStatus" role="status"></div>
+        <div class="su-note" id="stampImportCastStatus" role="status"></div>
+      </section>
+
+      <div class="su-set-foot" data-stamp-host-only hidden>
+        <span class="su-cap" id="stampSettingsFootNote">配信者の設定は「適用」で保存し、リスナーにも送られます。</span>
+        <button type="button" class="su-b su-main" data-stamp-act="save-all">適用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="su-stamp-browser">
+  <aside id="stampTagsPanel" class="su-tags-panel" aria-labelledby="stampTagsHeading" hidden>
+    <div class="su-tags-heading">
+      <h3 id="stampTagsHeading">タグ一覧 <span class="su-badge" id="stampTagsCount"></span></h3>
+      <button type="button" class="su-b su-small" id="stampTagsClose">閉じる</button>
+    </div>
+    <input type="search" id="stampTagsSearch" aria-label="タグ名を検索" placeholder="タグ名を検索" autocomplete="off">
+    <div id="stampTagsList" class="su-tags-list"></div>
+  </aside>
+  <section class="su-stamp-results" aria-labelledby="stampCurrentTag">
+    <div class="su-tag-result-heading"><h3 id="stampCurrentTag">全部</h3><span id="stampCurrentTagCount" class="su-badge"></span></div>
+    <div id="stampResultsScroll" class="su-stamp-scroll" role="region" aria-label="スタンプ一覧" tabindex="0">
+      <div id="stampList" class="stamp-list su-list"></div>
+    </div>
+    <div id="stampPagination" class="su-stamp-pagination" hidden>
+      <div class="su-pager" id="stampPager"></div>
+      <div class="su-pager-info" id="stampPagerInfo"></div>
+    </div>
+  </section>
+</div>
+
+</div>
+  </div>
+</details>
+<div class="su-toast" id="stampUndoToast" role="status" hidden><span class="su-toast-text"></span><button type="button" class="su-toast-btn" hidden>元に戻す</button></div>

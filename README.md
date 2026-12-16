@@ -54,15 +54,15 @@ npm run dev
 ### ポートと表示領域
 
 アプリ上部の「このアプリのポート」を保存すると、次回起動から反映されます（既定7244）。
-7244以外ではYP一覧からの接続は利用できません。接続用URL、または「IP:ポート」をリスナーに案内してください。
-オーバーレイの表示領域のサイズと通知バーの位置は自動保存されます。
-ElectronのuserData内のapp-settings.jsonに保存し、インストール先へは書き込みません。
+リスナーは、配信者が案内する http://IP:ポート をブラウザで開いて参加します（アプリは配信者専用）。
+データはすべて exe の横に置きます（stamps\・images\・settings\・cache\。開発中は dev-data\）。
+設定は settingspp-settings.json に保存します。
 
 ### パッケージ・ビルド
 
 ```bash
-# Windows用インストーラー作成
-npm run build:win
+# Windows用 ZIP 作成（dist\おつまみキャスト-<版>.zip。展開すると「おつまみキャスト」フォルダが出る）
+npm run build:zip
 
 # Mac用
 npm run build:mac
@@ -85,7 +85,7 @@ OtsumamiCast/
 ├── server/                   # Node.js/Express + WebSocket
 ├── public/                   # フロントエンドUI・アセット
 ├── config/                   # 各種設定
-├── ffmpeg-bin/               # 音声・動画処理用バイナリ
+├── ffmpeg-bin/               # 開発用の予備（配布物には入れない。動画の処理は Electron の部品で行う）
 └── docs/                     # ドキュメント
 ```
 

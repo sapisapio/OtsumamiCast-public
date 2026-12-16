@@ -1,10 +1,12 @@
+const { safeErrorMessage } = require('./public-safety');
+
 function getClientIp(ws) {
   const rawIp = ws?._socket?.remoteAddress || '';
   return rawIp.startsWith('::ffff:') ? rawIp.replace('::ffff:', '') : rawIp;
 }
 
 function validateOhinerimakiName(name) {
-  if (!name || name.trim().length === 0) {
+  if (typeof name !== 'string' || name.trim().length === 0) {
     return '名前を入力してください';
   }
   let length = 0;
@@ -159,7 +161,7 @@ function applyExtraHandlers(manager) {
       result = this.vcastState.applyReaction(action, ip);
       await this.vcastState.saveState();
     } catch (error) {
-      this.sendTo(ws, { type: 'error', message: error.message });
+      this.sendTo(ws, { type: 'error', message: safeErrorMessage(error, 'リアクションを受け付けられませんでした') });
       return;
     }
 
